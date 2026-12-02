@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* Sahra brand + chart tokens. Chart series were validated with the dataviz validator
+   against the card surface #1C1838 (dark mode, adjacent pairs; first 3 also all-pairs). */
+:root {
+  color-scheme: dark;
+  --bg: #15122e;          /* Midnight: page plane */
+  --surface: #1c1838;     /* cards and chart surface */
+  --surface-2: #241f45;   /* hover, inputs */
+  --line: rgba(244, 241, 234, 0.08);
+  --grid: #2e2950;        /* chart hairlines */
+  --axis: #4a4470;
+  --ink: #f4f1ea;         /* Moonlight */
+  --ink-2: #aba5c8;
+  --ink-3: #7f79a0;
+  --amber: #f5a524;       /* Lantern Amber: brand accent, UI only */
+  --series-1: #d28e05;    /* amber, stepped into the chart band */
+  --series-2: #8b7cf6;
+  --series-3: #00a888;
+  --series-4: #338ced;
+  --series-5: #e24d8b;
+  --good: #0aac23;
+  --good-ink: #53c556;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical: #dc3c3d;
+  --critical-ink: #f07173;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-amber: var(--amber);
+  --color-good: var(--good-ink);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical-ink);
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.tabular { font-variant-numeric: tabular-nums; }
+::selection { background: rgba(245, 165, 36, 0.35); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+/* recharts: keep the chrome recessive */
+.recharts-cartesian-grid line { stroke: var(--grid); }
+.recharts-text { fill: var(--ink-2); font-size: 11px; }
+.recharts-surface:focus, .recharts-wrapper *:focus { outline: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}

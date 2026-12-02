@@ -1,0 +1,31 @@
+{
+  "brand": "Sahra",
+  "tagline": "Every night, by the numbers.",
+  "brief": "Sahra is a fictional Arab streaming platform (films and series) built for a Data Warehouse course project. Its identity has to feel nocturnal, warm and Arab-modern, and quietly signal that the company is run on data.",
+  "adjectives": ["nocturnal", "warm", "Arab-modern", "data-driven"],
+  "criteria": "Distinct from red streaming marks and play-button clichés, readable at 16 px, works in one colour and reversed on dark screens.",
+  "mockups": ["app-icon", "website", "favicon-tab", "social", "business-card", "sticker"],
+  "nav": ["Overview", "Audience", "Operations"],
+  "brand_color": "#F5A524",
+  "tile_color": "#15122E",
+  "greyscale": false,
+  "designer": "Sahra team",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Seen Chart",
+      "symbol": "sahra-symbol-color.svg",
+      "lockup": "sahra-horizontal-color.svg",
+      "symbol_on_tile": "sahra-symbol-color.svg",
+      "lockup_on_dark": "sahra-horizontal-reversed.svg",
+      "idea": "The Arabic letter س, first letter of سهرة, whose teeth rise like a bar chart.",
+      "rationale": [
+        "Bilingual: an Arabic letter paired with a custom Latin wordmark",
+        "The rising teeth say growth and data without drawing a chart",
+        "One 24-unit stroke and one rounded cap tie symbol and wordmark together"
+      ]
+    }
+  ],
+  "recommendation": "Seen Chart: ownable in a category full of play buttons and red ribbons, and it grows naturally into the dashboard's icon and chart language.",
+  "next_steps": ["Use the web icon set in the dashboard", "Apply Midnight and Lantern Amber as the UI base", "Extend the rising-bars motif into loaders and empty states"]
+}

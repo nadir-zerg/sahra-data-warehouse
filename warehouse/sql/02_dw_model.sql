@@ -1,0 +1,321 @@
+-- =====================================================================================================
+-- Sahra DW · 02 · Warehouse model (constellation: 10 dimensions, 5 fact tables) + ETL support tables
+-- Foreign keys, primary keys on facts and indexes are added in 04_physical.sql, after the bulk load
+-- (loading first and indexing afterwards is much faster than maintaining indexes row by row).
+-- =====================================================================================================
+
+-- ------------------------------------------------------------------------------------------ ETL support
+CREATE TABLE etl.load_run (
+    run_id      int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_type    text NOT NULL,                       -- FULL | INCREMENTAL
+    started_at  timestamptz NOT NULL DEFAULT clock_timestamp(),
+    finished_at timestamptz,
+    status      text NOT NULL DEFAULT 'RUNNING');
+
+CREATE TABLE etl.load_log (
+    log_id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id        int REFERENCES etl.load_run,
+    step          text NOT NULL,
+    rows_read     bigint,
+    rows_loaded   bigint,
+    rows_rejected bigint,
+    started_at    timestamptz,
+    finished_at   timestamptz,
+    duration_ms   int GENERATED ALWAYS AS ((extract(epoch FROM finished_at - started_at) * 1000)::int) STORED);
+
+CREATE TABLE etl.rejects (
+    reject_id    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id       int REFERENCES etl.load_run,
+    source_table text NOT NULL,
+    source_key   text,
+    reason       text NOT NULL,
+    raw_row      jsonb,
+    rejected_at  timestamptz NOT NULL DEFAULT clock_timestamp());
+
+-- country spellings found in the CRM -> ISO code (cleaning rule)
+CREATE TABLE etl.country_alias (alias_norm text PRIMARY KEY, country_code char(2) NOT NULL);
+INSERT INTO etl.country_alias VALUES
+ ('ksa','SA'),('saudi','SA'),('السعودية','SA'),('uae','AE'),('u.a.e.','AE'),('الإمارات','AE'),
+ ('algérie','DZ'),('الجزائر','DZ'),('maroc','MA'),('المغرب','MA'),('tunisie','TN'),('تونس','TN'),
+ ('égypte','EG'),('مصر','EG'),('العراق','IQ'),('الأردن','JO');
+
+-- official (announced) Islamic dates; the tabular Hijri calendar can be one day off
+CREATE TABLE etl.islamic_event (event_name text, hijri_year int, start_date date, end_date date);
+INSERT INTO etl.islamic_event VALUES
+ ('Ramadan',1444,'2023-03-23','2023-04-20'),('Ramadan',1445,'2024-03-11','2024-04-09'),
+ ('Ramadan',1446,'2025-03-01','2025-03-29'),('Ramadan',1447,'2026-02-18','2026-03-19'),
+ ('Eid al-Fitr',1444,'2023-04-21','2023-04-23'),('Eid al-Fitr',1445,'2024-04-10','2024-04-12'),
+ ('Eid al-Fitr',1446,'2025-03-30','2025-04-01'),('Eid al-Fitr',1447,'2026-03-20','2026-03-22'),
+ ('Eid al-Adha',1444,'2023-06-28','2023-07-01'),('Eid al-Adha',1445,'2024-06-16','2024-06-19'),
+ ('Eid al-Adha',1446,'2025-06-06','2025-06-09'),('Eid al-Adha',1447,'2026-05-27','2026-05-30');
+
+-- Gregorian -> Hijri (tabular / arithmetic Islamic calendar, integer arithmetic on the Julian day number)
+CREATE OR REPLACE FUNCTION etl.to_hijri(p date, OUT hy int, OUT hm int, OUT hd int)
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE jd int := to_char(p, 'J')::int; l int; n int; j int;
+BEGIN
+    l  := jd - 1948440 + 10632;
+    n  := (l - 1) / 10631;
+    l  := l - 10631 * n + 354;
+    j  := ((10985 - l) / 5316) * ((50 * l) / 17719) + (l / 5670) * ((43 * l) / 15238);
+    l  := l - ((30 - j) / 15) * ((17719 * j) / 50) - (j / 16) * ((15238 * j) / 43) + 29;
+    hm := (24 * l) / 709;
+    hd := l - (709 * hm) / 24;
+    hy := 30 * n + j - 30;
+END $$;
+
+-- ------------------------------------------------------------------------------------------ dimensions
+CREATE TABLE dw.dim_date (
+    date_key         int PRIMARY KEY,            -- YYYYMMDD
+    full_date        date NOT NULL UNIQUE,
+    day_of_month     smallint NOT NULL,
+    day_name         text NOT NULL,
+    day_of_week      smallint NOT NULL,          -- ISO: 1 = Monday
+    is_weekend       boolean NOT NULL,           -- Friday/Saturday (most Arab countries)
+    week_of_year     smallint NOT NULL,
+    month            smallint NOT NULL,
+    month_name       text NOT NULL,
+    quarter          smallint NOT NULL,
+    year             smallint NOT NULL,
+    year_month       char(7) NOT NULL,
+    hijri_day        smallint NOT NULL,
+    hijri_month      smallint NOT NULL,
+    hijri_month_name text NOT NULL,
+    hijri_year       smallint NOT NULL,
+    hijri_label      text NOT NULL,              -- e.g. '27 Ramadan 1446'
+    is_ramadan       boolean NOT NULL,
+    ramadan_day      smallint,
+    is_eid           boolean NOT NULL,
+    holiday_name     text,
+    season           text NOT NULL);             -- Ramadan | Eid | Summer | Regular
+
+CREATE TABLE dw.dim_hour (
+    hour_key       smallint PRIMARY KEY,         -- 0..23
+    hour_label     char(5) NOT NULL,
+    day_part       text NOT NULL,
+    day_part_order smallint NOT NULL);
+
+CREATE TABLE dw.dim_geography (
+    geo_key      int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    city_id      int UNIQUE,
+    city_name    text NOT NULL,
+    country_code char(2) NOT NULL,
+    country_name text NOT NULL,
+    region       text NOT NULL,
+    latitude     numeric(8,5),
+    longitude    numeric(8,5),
+    utc_offset   smallint NOT NULL,
+    currency     char(3) NOT NULL);
+
+CREATE TABLE dw.dim_customer (                   -- SCD Type 2 on home city
+    customer_key        int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    customer_id         int NOT NULL,
+    version             smallint NOT NULL,
+    gender              char(1),
+    birth_year          smallint,
+    age_band            text,
+    signup_date         date NOT NULL,
+    acquisition_channel text,
+    geo_key             int NOT NULL,
+    home_city           text NOT NULL,
+    home_country_code   char(2) NOT NULL,
+    home_region         text NOT NULL,
+    valid_from          date NOT NULL,
+    valid_to            date NOT NULL,           -- 9999-12-31 for the current version
+    is_current          boolean NOT NULL,
+    UNIQUE (customer_id, version));
+
+CREATE TABLE dw.dim_plan (
+    plan_key       smallint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    plan_code      text NOT NULL UNIQUE,
+    plan_name      text NOT NULL,
+    base_price_usd numeric(6,2) NOT NULL,
+    max_quality    text,
+    screens        smallint,
+    tier_rank      smallint NOT NULL,
+    launch_date    date);
+
+CREATE TABLE dw.dim_content (
+    content_key       int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    content_id        int NOT NULL UNIQUE,
+    title             text NOT NULL,
+    content_type      text NOT NULL,             -- Movie | Series
+    genre             text NOT NULL,
+    original_language text NOT NULL,
+    language_family   text NOT NULL,             -- Arabic | Foreign
+    origin_country    text,
+    release_year      smallint,
+    is_sahra_original boolean NOT NULL,
+    is_ramadan_series boolean NOT NULL,
+    ramadan_year      smallint,
+    total_episodes    smallint,
+    episode_minutes   smallint NOT NULL,
+    license_cost_usd  numeric(12,2) NOT NULL,
+    available_from    date);
+
+CREATE TABLE dw.dim_device (
+    device_key      smallint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    device_type     text NOT NULL,
+    os              text NOT NULL,
+    app_version     text NOT NULL,
+    UNIQUE (device_type, os, app_version));
+
+CREATE TABLE dw.dim_server (
+    server_key    smallint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    server_id     text NOT NULL UNIQUE,
+    city_name     text NOT NULL,
+    country_code  char(2) NOT NULL,
+    region        text NOT NULL,
+    provider      text NOT NULL,
+    capacity_gbps int NOT NULL,
+    geo_key       int);
+
+CREATE TABLE dw.dim_payment_method (
+    payment_method_key smallint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    method_code        text NOT NULL UNIQUE,
+    method_name        text NOT NULL,
+    method_family      text NOT NULL);
+
+CREATE TABLE dw.dim_error (
+    error_key   smallint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,   -- 0 = no error
+    error_code  text NOT NULL UNIQUE,
+    category    text NOT NULL,
+    severity    text NOT NULL,
+    description text);
+
+-- ------------------------------------------------------------------------------------------ facts
+-- (1) Transaction fact: one row per playback session. Partitioned by month on date_key (see 05_physical.sql).
+CREATE TABLE dw.fact_viewing (
+    date_key          int NOT NULL,              -- local date of the viewer
+    hour_key          smallint NOT NULL,         -- local hour of the viewer
+    customer_key      int NOT NULL,
+    content_key       int NOT NULL,
+    device_key        smallint NOT NULL,
+    geo_key           int NOT NULL,
+    server_key        smallint NOT NULL,
+    plan_key          smallint NOT NULL,
+    error_key         smallint NOT NULL DEFAULT 0,
+    session_id        bigint NOT NULL,           -- degenerate dimension
+    episode_no        smallint,                  -- degenerate dimension
+    started_at_utc    timestamp NOT NULL,
+    watch_minutes     numeric(7,2) NOT NULL,     -- additive
+    content_minutes   smallint NOT NULL,
+    is_completed      boolean NOT NULL,          -- completion rate = non-additive ratio
+    startup_ms        int,                       -- non-additive (average / percentile)
+    rebuffer_count    smallint,                  -- additive
+    rebuffer_seconds  numeric(8,1),              -- additive
+    avg_bitrate_kbps  int                        -- non-additive
+) PARTITION BY RANGE (date_key);
+
+-- (2) Transaction fact: one row per payment attempt
+CREATE TABLE dw.fact_payment (
+    payment_id          bigint NOT NULL,
+    date_key            int NOT NULL,
+    customer_key        int NOT NULL,
+    plan_key            smallint NOT NULL,
+    geo_key             int NOT NULL,
+    payment_method_key  smallint NOT NULL,
+    paid_at             timestamp NOT NULL,
+    status              text NOT NULL,            -- SUCCESS | FAILED
+    failure_reason      text,
+    attempt_no          smallint NOT NULL,
+    is_renewal          boolean NOT NULL,
+    currency            char(3) NOT NULL,
+    amount_local        numeric(12,2) NOT NULL,
+    fx_usd_to_local     numeric(14,4) NOT NULL,
+    amount_usd          numeric(10,2) NOT NULL);   -- additive (count revenue on SUCCESS only)
+
+-- (3) Periodic snapshot: subscriptions per day x plan x city
+CREATE TABLE dw.fact_subscription_daily (
+    date_key             int NOT NULL,
+    plan_key             smallint NOT NULL,
+    geo_key              int NOT NULL,
+    active_subscribers   int NOT NULL,          -- SEMI-ADDITIVE: never sum across days
+    new_subscribers      int NOT NULL,
+    reactivated          int NOT NULL,
+    churned_voluntary    int NOT NULL,
+    churned_involuntary  int NOT NULL,
+    mrr_usd              numeric(12,2) NOT NULL); -- SEMI-ADDITIVE
+
+-- (4) Periodic snapshot: CDN server health per UTC hour
+CREATE TABLE dw.fact_server_health (
+    date_key        int NOT NULL,                -- UTC date
+    hour_key        smallint NOT NULL,           -- UTC hour
+    server_key      smallint NOT NULL,
+    requests        int NOT NULL,
+    errors_5xx      int NOT NULL,
+    p95_latency_ms  int NOT NULL,                -- non-additive
+    cpu_pct         numeric(5,1) NOT NULL,       -- non-additive
+    egress_gb       numeric(10,2) NOT NULL,
+    down_minutes    smallint NOT NULL);
+
+-- (5) Accumulating snapshot: one row per incident, milestones started -> detected -> resolved
+CREATE TABLE dw.fact_incident (
+    incident_key             int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    incident_id              text NOT NULL UNIQUE,
+    server_key               smallint NOT NULL,
+    error_key                smallint NOT NULL,
+    started_date_key         int NOT NULL,
+    detected_date_key        int,
+    resolved_date_key        int,
+    started_at_utc           timestamp NOT NULL,
+    detected_at_utc          timestamp,
+    resolved_at_utc          timestamp,
+    category                 text NOT NULL,
+    severity                 text NOT NULL,
+    root_cause               text,
+    mttd_minutes             int,                -- time to detect
+    mttr_minutes             int,                -- time to resolve (from start)
+    sessions_affected        int,
+    customers_affected       int,
+    est_revenue_at_risk_usd  numeric(12,2));
+
+-- ------------------------------------------------------------------------------------------ metadata
+-- Read by the semantic layer / MCP server to refuse wrong aggregations.
+CREATE TABLE dw.measure_catalog (
+    fact_table        text NOT NULL,
+    measure           text NOT NULL,
+    expression        text NOT NULL,
+    additivity        text NOT NULL CHECK (additivity IN ('additive','semi-additive','non-additive')),
+    not_additive_over text[],
+    default_agg       text NOT NULL,
+    unit              text,
+    description       text NOT NULL,
+    PRIMARY KEY (fact_table, measure));
+
+INSERT INTO dw.measure_catalog VALUES
+ ('fact_viewing','sessions','count(*)','additive',NULL,'SUM','sessions','Number of playback sessions'),
+ ('fact_viewing','watch_hours','sum(watch_minutes)/60','additive',NULL,'SUM','hours','Hours watched'),
+ ('fact_viewing','viewers','count(DISTINCT customer_key)','non-additive','{date,content,geography,device}','COUNT DISTINCT','customers','Distinct viewers (cannot be summed across groups)'),
+ ('fact_viewing','completion_rate','avg(is_completed::int)','non-additive','{all}','RATIO','%','Share of sessions watched to the end'),
+ ('fact_viewing','avg_startup_ms','avg(startup_ms)','non-additive','{all}','AVG','ms','Average time before playback starts'),
+ ('fact_viewing','rebuffer_seconds','sum(rebuffer_seconds)','additive',NULL,'SUM','seconds','Seconds spent buffering'),
+ ('fact_viewing','error_rate','avg((error_key<>0)::int)','non-additive','{all}','RATIO','%','Share of sessions that hit an error'),
+ ('fact_payment','revenue_usd','sum(amount_usd) FILTER (WHERE status=''SUCCESS'')','additive',NULL,'SUM','USD','Collected revenue'),
+ ('fact_payment','payment_attempts','count(*)','additive',NULL,'SUM','attempts','Payment attempts'),
+ ('fact_payment','failure_rate','avg((status=''FAILED'')::int)','non-additive','{all}','RATIO','%','Share of failed payment attempts'),
+ ('fact_subscription_daily','active_subscribers','sum(active_subscribers)','semi-additive','{date}','LAST / AVG over time','subscribers','Active subscribers at end of day: sum across plans and places, never across days'),
+ ('fact_subscription_daily','mrr_usd','sum(mrr_usd)','semi-additive','{date}','LAST / AVG over time','USD','Monthly recurring revenue at end of day'),
+ ('fact_subscription_daily','new_subscribers','sum(new_subscribers)','additive',NULL,'SUM','subscribers','New sign-ups'),
+ ('fact_subscription_daily','churned','sum(churned_voluntary+churned_involuntary)','additive',NULL,'SUM','subscribers','Cancellations'),
+ ('fact_server_health','requests','sum(requests)','additive',NULL,'SUM','requests','CDN requests'),
+ ('fact_server_health','error_rate_5xx','sum(errors_5xx)::numeric/nullif(sum(requests),0)','non-additive','{all}','RATIO','%','Share of 5xx responses'),
+ ('fact_server_health','p95_latency_ms','max(p95_latency_ms)','non-additive','{all}','MAX / percentile','ms','95th percentile latency'),
+ ('fact_server_health','down_minutes','sum(down_minutes)','additive',NULL,'SUM','minutes','Minutes of unavailability'),
+ ('fact_incident','incidents','count(*)','additive',NULL,'SUM','incidents','Number of incidents'),
+ ('fact_incident','mttd_minutes','avg(mttd_minutes)','non-additive','{all}','AVG','minutes','Mean time to detect'),
+ ('fact_incident','mttr_minutes','avg(mttr_minutes)','non-additive','{all}','AVG','minutes','Mean time to resolve');
+
+-- ------------------------------------------------------------------------------------------ partitions
+-- fact_viewing: one partition per month (Dec 2023 .. Jun 2027) + a default partition for anything else.
+-- Queries filtered on date_key only read the matching months (partition pruning).
+DO $$
+DECLARE m date := DATE '2023-12-01';
+BEGIN
+    WHILE m <= DATE '2027-06-01' LOOP
+        EXECUTE format('CREATE TABLE dw.fact_viewing_%s PARTITION OF dw.fact_viewing FOR VALUES FROM (%s) TO (%s)',
+                       to_char(m, 'YYYYMM'), to_char(m, 'YYYYMMDD'), to_char(m + interval '1 month', 'YYYYMMDD'));
+        m := m + interval '1 month';
+    END LOOP;
+    CREATE TABLE dw.fact_viewing_default PARTITION OF dw.fact_viewing DEFAULT;
+END $$;

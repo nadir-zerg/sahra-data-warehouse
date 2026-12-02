@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 256" width="800" height="256" role="img"><title>Sahra lockup e (exploration, live text)</title>
+<g transform="translate(16,32) scale(0.75)"><g transform="translate(-11,-7)">
+<path fill="#111" d="M52 164 A28 28 0 0 1 52 220 A14 28 0 0 0 52 164 Z"/>
+<path fill="#111" d="M111 112 A36 36 0 0 1 111 184 Z"/>
+<circle fill="#111" cx="183" cy="94" r="44"/>
+</g></g>
+<text x="250" y="168" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="128" letter-spacing="-2" fill="#111">sahra</text>
+</svg>
