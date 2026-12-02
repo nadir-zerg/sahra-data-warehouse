@@ -26,7 +26,8 @@ export async function getWarehouse(): Promise<Warehouse> {
   "use cache";
   marts();
   const [rels, partitions, indexes, runs, steps, rejects, measures, spellings, dirt, countries] = await Promise.all([
-    // exact counts for the warehouse itself, planner estimates for the (large, raw) staging copies
+    // exact counts for the warehouse itself; the staging tables come from the snapshot taken at load time
+    // (etl.source_profile), because the online copy ships without the raw staging data
     q<Rel>(`
       SELECT n.nspname "schema", c.relname "name",
              CASE c.relkind WHEN 'p' THEN 'partitioned' WHEN 'm' THEN 'mview' ELSE 'table' END kind,
@@ -36,7 +37,9 @@ export async function getWarehouse(): Promise<Warehouse> {
              CASE WHEN c.relkind = 'p' THEN (SELECT sum(pg_total_relation_size(relid))::bigint FROM pg_partition_tree(c.oid))
                   ELSE pg_total_relation_size(c.oid) END bytes
       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname IN ('staging', 'etl', 'dw', 'mart') AND c.relkind IN ('r', 'p', 'm') AND NOT c.relispartition
+      WHERE n.nspname IN ('etl', 'dw', 'mart') AND c.relkind IN ('r', 'p', 'm') AND NOT c.relispartition
+      UNION ALL
+      SELECT 'staging', table_name, 'table', row_count, bytes FROM etl.source_profile
       ORDER BY 1, 2`),
     q<Partition>(`
       SELECT ch.relname "name", substr(pg_get_expr(ch.relpartbound, ch.oid), 1, 200) "month",
@@ -72,18 +75,12 @@ export async function getWarehouse(): Promise<Warehouse> {
       SELECT fact_table fact, measure, expression, additivity, not_additive_over "notOver", default_agg agg, unit, description
       FROM dw.measure_catalog ORDER BY fact_table, additivity, measure`),
     // how the CRM spells countries, and which code the ETL resolved each spelling to
-    q<Spelling>(`
-      SELECT s.country raw, count(*)::int n,
-             COALESCE(k.country_code, a.country_code, (SELECT country_code FROM staging.ref_countries r WHERE lower(r.country_name) = lower(trim(s.country)) LIMIT 1)) code
-      FROM staging.customers s
-      LEFT JOIN staging.ref_countries k ON k.country_code = upper(trim(s.country))
-      LEFT JOIN etl.country_alias a ON a.alias_norm = lower(trim(s.country))
-      GROUP BY 1, 3 ORDER BY 2 DESC`),
+    q<Spelling>(`SELECT raw, customers n, country_code code FROM etl.source_spelling ORDER BY 2 DESC`),
     q<{ comma: number; payments: number; cities: number }>(`
-      SELECT (SELECT count(*) FILTER (WHERE amount_local LIKE '%,%') FROM staging.payments)::int comma,
-             (SELECT count(*) FROM staging.payments)::int payments,
-             (SELECT count(*) FILTER (WHERE city <> initcap(trim(city))) FROM staging.customers)::int cities`),
-    q<{ code: string; name: string }>(`SELECT country_code code, country_name name FROM staging.ref_countries`),
+      SELECT (SELECT n FROM etl.source_quirk WHERE quirk = 'decimal_comma_amounts')::int comma,
+             (SELECT n FROM etl.source_quirk WHERE quirk = 'payment_rows')::int payments,
+             (SELECT n FROM etl.source_quirk WHERE quirk = 'messy_city_names')::int cities`),
+    q<{ code: string; name: string }>(`SELECT DISTINCT country_code code, country_name name FROM dw.dim_geography WHERE geo_key <> 0`),
   ]);
   return {
     rels, partitions, indexes, runs, steps, rejects, measures, spellings,
