@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, LayoutDashboard, Film, Server, Wallet, Database } from "lucide-react";
+import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion } from "lucide-react";
 
 const NAV = [
   { href: "/", label: "Overview", short: "Overview", icon: LayoutDashboard },
@@ -10,6 +10,7 @@ const NAV = [
   { href: "/operations", label: "Operations", short: "Ops", icon: Server },
   { href: "/finance", label: "Finance", short: "Finance", icon: Wallet },
   { href: "/warehouse", label: "Under the hood", short: "Warehouse", icon: Database },
+  { href: "/ask", label: "Ask Sahra", short: "Ask", icon: MessageCircleQuestion },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -53,7 +54,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto max-w-[1280px] px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">{children}</main>
 
       {/* mobile tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-bg/95 backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-7 border-t border-line bg-bg/95 backdrop-blur lg:hidden">
         {NAV.map(({ href, short, icon: Icon }) => (
           <Link
             key={href}

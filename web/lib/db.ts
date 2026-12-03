@@ -1,7 +1,6 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
 import { Pool, types } from "pg";
+import { env } from "./env";
 
 // numeric and bigint come back as strings by default; the marts hold values well inside double precision
 types.setTypeParser(1700, (v) => parseFloat(v)); // numeric
@@ -18,21 +17,12 @@ function settings() {
     const ca = process.env.DATABASE_CA?.replace(/\\n/g, "\n");
     return { connectionString: url.toString(), ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false } };
   }
-  const env: Record<string, string> = {};
-  const file = path.resolve(process.cwd(), "..", ".env");
-  if (fs.existsSync(file)) {
-    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-      const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*)\s*$/);
-      if (m) env[m[1]] = m[2].replace(/^['"]|['"]$/g, "");
-    }
-  }
-  const get = (k: string, d?: string) => process.env[k] ?? env[k] ?? d;
   return {
-    host: get("PGHOST", "localhost"),
-    port: Number(get("PGPORT", "5432")),
-    user: get("PGUSER", "postgres"),
-    password: get("PGPASSWORD"),
-    database: get("PGDATABASE", "sahra"),
+    host: env("PGHOST", "localhost"),
+    port: Number(env("PGPORT", "5432")),
+    user: env("PGUSER", "postgres"),
+    password: env("PGPASSWORD"),
+    database: env("PGDATABASE", "sahra"),
   };
 }
 
