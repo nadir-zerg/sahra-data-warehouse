@@ -10,7 +10,14 @@ types.setTypeParser(1082, (v) => v); // date stays "YYYY-MM-DD"
 
 /** Local dev reads the warehouse settings from sahra/.env; in the cloud, DATABASE_URL or PG* env vars win. */
 function settings() {
-  if (process.env.DATABASE_URL) return { connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } };
+  if (process.env.DATABASE_URL) {
+    // the ssl options below must win over the URL's sslmode, which node-postgres reads as verify-full
+    const url = new URL(process.env.DATABASE_URL);
+    for (const k of ["sslmode", "sslrootcert", "sslcert", "sslkey"]) url.searchParams.delete(k);
+    // with the host's CA certificate (DATABASE_CA, PEM) the server is verified; without it the link is still encrypted
+    const ca = process.env.DATABASE_CA?.replace(/\\n/g, "\n");
+    return { connectionString: url.toString(), ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false } };
+  }
   const env: Record<string, string> = {};
   const file = path.resolve(process.cwd(), "..", ".env");
   if (fs.existsSync(file)) {
