@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { loc, tr } from "@/lib/i18n/runtime";
 import { useMemo, useState } from "react";
 import type { HeatCell, ServerRow } from "@/lib/ops";
 import { useWidth } from "@/components/useWidth";
@@ -49,7 +51,7 @@ export function Heartbeat({ servers, cells, dates }: { servers: ServerRow[]; cel
           const i = days.indexOf(d);
           return (
             <text key={d} x={labelW + i * cw} y={height - 6} fill="var(--ink-3)" fontSize={11}>
-              {new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}
+              {new Date(d + "T00:00:00Z").toLocaleDateString(loc(), { month: "short", timeZone: "UTC" })}
             </text>
           );
         })}
@@ -58,18 +60,18 @@ export function Heartbeat({ servers, cells, dates }: { servers: ServerRow[]; cel
         <div className="pointer-events-none absolute z-10 w-max rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]"
           style={{ left: Math.min(hover.x + 10, width - 220), top: hover.y + 20 }}>
           <div className="font-medium">{hover.s.server} · {hover.s.city}</div>
-          <div className="text-ink-2">{new Date(hover.c.d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</div>
-          <div>5xx rate <b className="font-medium tabular">{(hover.c.errorRate * 100).toFixed(2)}%</b>{hover.c.down > 0 && <span className="text-critical"> · down {hover.c.down} min</span>}{hover.c.incidents > 0 && <span className="text-warning"> · {hover.c.incidents} incident</span>}</div>
+          <div className="text-ink-2">{new Date(hover.c.d + "T00:00:00Z").toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</div>
+          <div>{tr("5xx rate")} <b className="font-medium tabular">{(hover.c.errorRate * 100).toFixed(2)}%</b>{hover.c.down > 0 && <span className="text-critical"> · {tr("down {n} min", { n: hover.c.down })}</span>}{hover.c.incidents > 0 && <span className="text-warning"> · {tr(hover.c.incidents > 1 ? "{n} incidents" : "{n} incident", { n: hover.c.incidents })}</span>}</div>
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px] text-ink-2">
         <span className="flex items-center gap-2">
           0%
           <span className="h-2 w-28 rounded-full" style={{ background: `linear-gradient(90deg, ${RAMPS.coral.join(",")})` }} />
-          ≥ 2% of requests failing
+          <T>≥ 2% of requests failing</T>
         </span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--critical)]" /> Server down that day</span>
-        {width < 520 && <span className="text-ink-3">Last 45 days on small screens</span>}
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--critical)]" /> <T>Server down that day</T></span>
+        {width < 520 && <span className="text-ink-3"><T>Last 45 days on small screens</T></span>}
       </div>
     </div>
   );

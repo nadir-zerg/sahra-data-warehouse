@@ -1,6 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import { Film, Globe2, Sparkles } from "lucide-react";
-import { T } from "@/components/i18n/Lang";
+import { D, T } from "@/components/i18n/Lang";
 import { getDaily } from "@/lib/queries";
 import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getAudienceKpis, getClock, getEidWave, getTitles, SQL } from "@/lib/audience";
@@ -18,7 +18,7 @@ async function AudiencePage() {
   const wave = k.eidChurn / k.normalChurn;
   const n = (v: number) => Math.round(v).toLocaleString("en-US");
 
-  const asOf = new Date(k.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const asOf = <D date={k.asOf} opts={{ day: "numeric", month: "short", year: "numeric" }} />;
   // hours watched per week, last 8 weeks (additive: a week is the sum of its days)
   const weeks = Array.from({ length: 8 }, (_, w) => daily.slice(daily.length - (8 - w) * 7, daily.length - (7 - w) * 7).reduce((a, r) => a + r.watchHours, 0));
   const kd = (label: string, c: ConceptKey[]) => ({ title: label, concepts: ["mview" as ConceptKey, ...c], queries: [{ label: "All the audience numbers come from this one query", sql: SQL.kpis }] });
@@ -41,7 +41,7 @@ async function AudiencePage() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <StatPill dark figure={`${lift.toFixed(1)}×`} title={`The Ramadan ${k.ramadanYear} lift`}
+        <StatPill dark figure={`${lift.toFixed(1)}×`} title={<T v={{ y: k.ramadanYear }}>{"The Ramadan {y} lift"}</T>}
           body="Hours watched a day during Ramadan, against the 60 days before it" doc={kd(`Ramadan ${k.ramadanYear} lift`, ["slice"])} />
         <StatPill figure={`${wave.toFixed(1)}×`} title="Cancellations after Eid"
           body="Voluntary cancellations a day in the 12 days from Eid, against an ordinary day" doc={kd("Cancellations after Eid", ["periodicSnapshot"])} />
@@ -67,8 +67,8 @@ async function AudiencePage() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>After Eid, they leave</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          Each year lined up on the first day of Eid al-Fitr, so three Ramadans that fell on different Gregorian dates can be compared day for day.
-          People stay for the last episode, then cancel at their next renewal: one wave right after Eid, a second one billing cycle later from those who joined just before Ramadan.
+          <T>Each year lined up on the first day of Eid al-Fitr, so three Ramadans that fell on different Gregorian dates can be compared day for day.</T>
+          <T>People stay for the last episode, then cancel at their next renewal: one wave right after Eid, a second one billing cycle later from those who joined just before Ramadan.</T>
         </p>
         <EidWave days={eid} />
         <SqlButton doc={{

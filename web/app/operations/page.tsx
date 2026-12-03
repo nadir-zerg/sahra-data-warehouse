@@ -1,6 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import { AlertTriangle, Globe2, Server, Sparkles } from "lucide-react";
-import { T } from "@/components/i18n/Lang";
+import { D, T } from "@/components/i18n/Lang";
 import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getIncidents, getOpsKpis, getReleases, getServerHeat, SQL, type Incident } from "@/lib/ops";
 import { SqlButton } from "@/components/SqlButton";
@@ -37,7 +37,7 @@ async function OperationsPage() {
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <StatPill dark figure={String(k.incidents30)} title="Incidents in the last 30 days" d={delta(k.incidents30, k.incidentsPrev, false, "count")}
-          body={`${incidents.length} since January 2024, ${sev1} of them SEV1`} doc={kd("Incidents · 30 days", ["accumulating"])} />
+          body={<T v={{ n: incidents.length, s: sev1 }}>{"{n} since January 2024, {s} of them SEV1"}</T>} doc={kd("Incidents · 30 days", ["accumulating"])} />
         <StatPill figure={`${Math.round(k.mttdMedian)}/${Math.round(k.mttrMedian)}`} title="Minutes to detect / repair"
           body="Median MTTD and MTTR over the last 12 months, from the accumulating snapshot" doc={kd("Median time to detect / repair", ["accumulating", "rolePlaying"])} />
       </section>
@@ -45,7 +45,7 @@ async function OperationsPage() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>Incidents</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          Each incident is one row of an accumulating snapshot fact: it gets its detected and resolved dates as it moves on.
+          <T>Each incident is one row of an accumulating snapshot fact: it gets its detected and resolved dates as it moves on.</T>
         </p>
         <IncidentExplorer incidents={incidents} initial={worst.id} />
         <SqlButton doc={{
@@ -61,7 +61,7 @@ async function OperationsPage() {
 
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>CDN heartbeat</T></h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">Share of failed requests per server per day, last {heat.dates.length} days. Hover a cell for the numbers.</p>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T v={{ n: heat.dates.length }}>{"Share of failed requests per server per day, last {n} days. Hover a cell for the numbers."}</T></p>
         <Heartbeat servers={heat.servers} cells={heat.cells} dates={heat.dates} />
         <SqlButton doc={{
           title: "CDN heartbeat",
@@ -89,7 +89,7 @@ async function OperationsPage() {
           <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Device dimension × month mart. One version stands out.</T></p>
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11.5px] text-ink-3">
-              <tr><th className="pb-2 font-normal">Version</th><th className="pb-2 font-normal">In use</th><th className="pb-2 text-right font-normal">Startup</th><th className="pb-2 text-right font-normal">p95</th><th className="pb-2 text-right font-normal">Finished</th></tr>
+              <tr><th className="pb-2 font-normal"><T>Version</T></th><th className="pb-2 font-normal"><T>In use</T></th><th className="pb-2 text-right font-normal"><T>Startup</T></th><th className="pb-2 text-right font-normal">p95</th><th className="pb-2 text-right font-normal"><T>Finished</T></th></tr>
             </thead>
             <tbody className="tabular">
               {releases.versions.map((v) => {
@@ -141,8 +141,8 @@ function IncidentTable({ rows }: { rows: Incident[] }) {
         <td className="hidden py-2 pr-3 text-ink-2 sm:table-cell">{fmtDay(i.startedAt.slice(0, 10))}</td>
         <td className="whitespace-nowrap py-2 pr-3 font-mono text-[12px] text-ink-2">{i.server}</td>
         <td className="hidden py-2 pr-3 text-ink-2 md:table-cell">{i.category} · {i.errorCode}</td>
-        <td className="hidden py-2 pr-3 text-right tabular lg:table-cell">{i.mttd} min</td>
-        <td className="hidden py-2 pr-3 text-right tabular lg:table-cell">{i.mttr} min</td>
+        <td className="hidden py-2 pr-3 text-right tabular lg:table-cell"><T v={{ n: i.mttd }}>{"{n} min"}</T></td>
+        <td className="hidden py-2 pr-3 text-right tabular lg:table-cell"><T v={{ n: i.mttr }}>{"{n} min"}</T></td>
         <td className="py-2 text-right tabular">{i.customers.toLocaleString("en-US")}</td>
       </tr>
     );
@@ -150,11 +150,11 @@ function IncidentTable({ rows }: { rows: Incident[] }) {
   const head = (
     <thead className="text-left text-[11.5px] text-ink-3">
       <tr>
-        <th className="pb-2 font-normal">Incident</th><th className="pb-2 font-normal">Severity</th>
-        <th className="hidden pb-2 font-normal sm:table-cell">Date</th><th className="pb-2 font-normal">Server</th>
-        <th className="hidden pb-2 font-normal md:table-cell">Cause</th>
+        <th className="pb-2 font-normal"><T>Incident</T></th><th className="pb-2 font-normal"><T>Severity</T></th>
+        <th className="hidden pb-2 font-normal sm:table-cell"><T>Date</T></th><th className="pb-2 font-normal"><T>Server</T></th>
+        <th className="hidden pb-2 font-normal md:table-cell"><T>Cause</T></th>
         <th className="hidden pb-2 text-right font-normal lg:table-cell">MTTD</th><th className="hidden pb-2 text-right font-normal lg:table-cell">MTTR</th>
-        <th className="pb-2 text-right font-normal">Customers</th>
+        <th className="pb-2 text-right font-normal"><T>Customers</T></th>
       </tr>
     </thead>
   );
@@ -166,18 +166,19 @@ function IncidentTable({ rows }: { rows: Incident[] }) {
       </table>
       <label className="mt-2 inline-block cursor-pointer py-2 text-[13px] text-amber hover:underline">
         <input type="checkbox" className="sr-only" />
-        <span className="group-has-[:checked]/log:hidden">Show all {rows.length} incidents</span>
+        <span className="group-has-[:checked]/log:hidden"><T v={{ n: rows.length }}>{"Show all {n} incidents"}</T></span>
         <span className="hidden group-has-[:checked]/log:inline"><T>Show fewer</T></span>
       </label>
     </div>
   );
 }
 
+/** A day in the reader's language (the server does not know it, so the browser formats it). */
 function fmtDay(d: string) {
-  return new Date(d.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return <D date={d.slice(0, 10)} opts={{ day: "numeric", month: "short", year: "numeric" }} />;
 }
 function mShort(m: string) {
-  return new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
+  return <D date={m} opts={{ month: "short", year: "2-digit" }} />;
 }
 
 export default withWarehouse(OperationsPage);

@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { loc, tr } from "@/lib/i18n/runtime";
 import { useState } from "react";
 import type { Partition } from "@/lib/warehouse";
 
@@ -7,7 +9,7 @@ const monthOf = (bound: string) => {
   const m = bound.match(/\((\d{4})(\d{2})\d{2}\)/);
   return m ? `${m[1]}-${m[2]}` : "default";
 };
-const label = (m: string) => (m === "default" ? "default" : new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" }));
+const label = (m: string) => (m === "default" ? "default" : new Date(m + "-01T00:00:00Z").toLocaleDateString(loc(), { month: "short", year: "2-digit", timeZone: "UTC" }));
 
 export function Partitions({ partitions }: { partitions: Partition[] }) {
   const parts = partitions.map((p) => ({ ...p, m: monthOf(p.month) })).sort((a, b) => a.m.localeCompare(b.m));
@@ -27,14 +29,14 @@ export function Partitions({ partitions }: { partitions: Partition[] }) {
         ))}
       </div>
       <div className="mt-1 flex justify-between text-[10.5px] text-ink-3">
-        <span>{label(parts[0]?.m ?? "")}</span><span>{label(parts[parts.length - 2]?.m ?? "")}</span><span>default</span>
+        <span>{label(parts[0]?.m ?? "")}</span><span>{label(parts[parts.length - 2]?.m ?? "")}</span><span>{tr("default")}</span>
       </div>
       <div className="mt-2 min-h-[22px] text-[12px]">
         {h ? (
-          <span><span className="font-mono">{h.name}</span> · {h.rows.toLocaleString("en-US")} rows · {mb(h.bytes)}
-            {h.m !== "default" && <span className="text-ink-3"> · date_key from {h.m.replace("-", "")}01</span>}</span>
+          <span><span className="font-mono">{h.name}</span> · {tr("{n} rows", { n: h.rows.toLocaleString("en-US") })} · {mb(h.bytes)}
+            {h.m !== "default" && <span className="text-ink-3"> · {tr("date_key from {d}", { d: h.m.replace("-", "") + "01" })}</span>}</span>
         ) : (
-          <span className="text-ink-3">Hover a month. Ramadan months stand out. The default partition catches dates outside every range and stays empty.</span>
+          <span className="text-ink-3"><T>Hover a month. Ramadan months stand out. The default partition catches dates outside every range and stays empty.</T></span>
         )}
       </div>
     </div>

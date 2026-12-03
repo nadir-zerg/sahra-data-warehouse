@@ -1,6 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import { Globe2, Sparkles, Wallet } from "lucide-react";
-import { T } from "@/components/i18n/Lang";
+import { D, T } from "@/components/i18n/Lang";
 import { getDaily } from "@/lib/queries";
 import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getFinanceKpis, getFx, getMrrByPlan, getPayments, SQL } from "@/lib/finance";
@@ -17,7 +17,7 @@ async function FinancePage() {
   const [k, plans, fx, pay, daily] = await Promise.all([getFinanceKpis(), getMrrByPlan(), getFx(), getPayments(), getDaily()]);
   const arpu = k.mrr / k.active;
   const arpuAgo = k.mrrAgo / k.activeAgo;
-  const asOf = new Date(k.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const asOf = <D date={k.asOf} opts={{ day: "numeric", month: "short", year: "numeric" }} />;
   const kd = (label: string, c: ConceptKey[]) => ({ title: label, concepts: c, queries: [{ label: "All the finance numbers come from this one query", sql: SQL.kpis }] });
   // month-end MRR, last 8 months: summed across plans for one month (allowed), never across months
   const mrrMonths = plans.slice(-8).map((p) => p.MOBILE + p.BASIC + p.STANDARD + p.PREMIUM);
@@ -63,7 +63,7 @@ async function FinancePage() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>What the exchange rates take away</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          Local-currency revenue converted at the January 2024 rate, next to what was actually reported in dollars.
+          <T>Local-currency revenue converted at the January 2024 rate, next to what was actually reported in dollars.</T>
         </p>
         <FxExplorer months={fx.months} prices={fx.prices} countries={fx.countries} />
         <SqlButton doc={{

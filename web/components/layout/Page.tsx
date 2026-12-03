@@ -62,13 +62,13 @@ export function DeltaChip({ d, on = "light" }: { d: Delta; on?: "light" | "vivid
     : d.good === null ? "bg-ink/5 text-ink-2" : d.good ? "bg-accent-soft text-good" : "bg-[#ffe4da] text-critical";
   return (
     <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[12.5px] font-medium tabular ${cls}`}>
-      <Arrow size={13} strokeWidth={2.4} aria-hidden />{d.text}
+      <Arrow size={13} strokeWidth={2.4} aria-hidden />{d.text.endsWith(" pts") ? <>{d.text.slice(0, -4)} <T>pts</T></> : d.text}
     </span>
   );
 }
 
 export function StatTile({ label, value, d, vs, note, hero = false, bars, doc, i = 0 }: {
-  label: React.ReactNode; value: string; d?: Delta; vs?: string; note?: string; hero?: boolean; bars?: number[]; doc: SqlDoc; i?: number;
+  label: React.ReactNode; value: string; d?: Delta; vs?: string; note?: React.ReactNode; hero?: boolean; bars?: number[]; doc: SqlDoc; i?: number;
 }) {
   const barColor = hero ? "#ffffff" : d?.good === false ? "var(--hot)" : "var(--accent)";
   return (
@@ -84,7 +84,7 @@ export function StatTile({ label, value, d, vs, note, hero = false, bars, doc, i
           {vs && <span className={hero ? "text-white/75" : "text-ink-3"}><T>{vs}</T></span>}
         </div>
       )}
-      {note && <p className={`mt-auto pt-3 text-[11.5px] leading-snug ${hero ? "text-white/70" : "text-ink-3"}`}><T>{note}</T></p>}
+      {note && <p className={`mt-auto pt-3 text-[11.5px] leading-snug ${hero ? "text-white/70" : "text-ink-3"}`}>{tr(note)}</p>}
       <SqlButton tone={hero ? "dark" : "light"} doc={doc} />
     </div>
   );
@@ -92,12 +92,12 @@ export function StatTile({ label, value, d, vs, note, hero = false, bars, doc, i
 
 /** A wide pill for a callout number: dark or light glass, with a ring or a big figure on the left. */
 export function StatPill({ title, value, body, d, ring, figure, dark = false, href, doc }: {
-  title: string; value?: string; body: string; d?: Delta; ring?: { value: number; label: string }; figure?: string; dark?: boolean; href?: string; doc: SqlDoc;
+  title: React.ReactNode; value?: string; body: React.ReactNode; d?: Delta; ring?: { value: number; label: string }; figure?: string; dark?: boolean; href?: string; doc: SqlDoc;
 }) {
   const inner = (
     <>
-      <p className="text-[15px] font-semibold"><T>{title}</T>{value && <span className="font-normal tabular"> {value}</span>}</p>
-      <p className={`mt-0.5 text-[12.5px] leading-snug ${dark ? "text-side-ink-2" : "text-ink-2"}`}><T>{body}</T></p>
+      <p className="text-[15px] font-semibold">{tr(title)}{value && <span className="font-normal tabular"> {value}</span>}</p>
+      <p className={`mt-0.5 text-[12.5px] leading-snug ${dark ? "text-side-ink-2" : "text-ink-2"}`}>{tr(body)}</p>
       {d && <div className="mt-1.5"><DeltaChip d={d} on={dark ? "dark" : "light"} /></div>}
     </>
   );

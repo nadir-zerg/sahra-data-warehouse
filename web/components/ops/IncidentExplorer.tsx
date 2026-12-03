@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { loc, tr } from "@/lib/i18n/runtime";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Database } from "lucide-react";
@@ -15,8 +17,8 @@ const local = (iso: string | null, off: number) => {
   return d.toISOString().slice(11, 16);
 };
 const day = (iso: string) =>
-  new Date(ms(iso)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const dur = (m: number | null) => (m == null ? "–" : m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`);
+  new Date(ms(iso)).toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dur = (m: number | null) => (m == null ? "–" : m >= 60 ? tr("{h} h {m}", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") }) : tr("{n} min", { n: m }));
 
 export function IncidentExplorer({ incidents, initial }: { incidents: Incident[]; initial: string }) {
   const [sel, setSel] = useState(initial);
@@ -44,7 +46,7 @@ export function IncidentExplorer({ incidents, initial }: { incidents: Incident[]
           {lanes.map((l, k) => (
             <g key={l}>
               <line x1={padL} x2={width - padR} y1={top + laneH * k + laneH / 2} y2={top + laneH * k + laneH / 2} stroke="var(--grid)" />
-              <text x={0} y={top + laneH * k + laneH / 2 + 4} fill="var(--ink-2)" fontSize={11.5}>{SEV[l].label}</text>
+              <text x={0} y={top + laneH * k + laneH / 2 + 4} fill="var(--ink-2)" fontSize={11.5}>{tr(SEV[l].label)}</text>
             </g>
           ))}
           {years.map((y) => (
@@ -77,7 +79,7 @@ export function IncidentExplorer({ incidents, initial }: { incidents: Incident[]
           </div>
         )}
       </div>
-      <p className="mt-1 text-[12px] text-ink-3">Dot size: customers affected. Click a dot to open the incident.</p>
+      <p className="mt-1 text-[12px] text-ink-3"><T>Dot size: customers affected. Click a dot to open the incident.</T></p>
 
       <IncidentDetail inc={inc} />
     </div>
@@ -94,26 +96,26 @@ function IncidentDetail({ inc }: { inc: Incident }) {
     <div className="mt-5 grid gap-5 border-t border-line pt-5 lg:grid-cols-[minmax(0,360px)_1fr]">
       <div>
         <div className="flex items-center gap-2 text-[12px]">
-          <span className="flex items-center gap-1 font-medium" style={{ color: sev.ink }}><Icon size={14} /> {sev.label}</span>
+          <span className="flex items-center gap-1 font-medium" style={{ color: sev.ink }}><Icon size={14} /> {tr(sev.label)}</span>
           <span className="text-ink-3">· {inc.category} · {inc.errorCode}</span>
         </div>
         <h3 className="mt-2 text-[18px] font-medium leading-snug">{inc.id} · {inc.server} ({inc.city})</h3>
-        <p className="mt-1 text-[13px] text-ink-2">{inc.description}. {inc.rootCause ? `Root cause: ${inc.rootCause}.` : ""}</p>
+        <p className="mt-1 text-[13px] text-ink-2">{inc.description}. {inc.rootCause ? tr("Root cause: {c}.", { c: inc.rootCause }) : ""}</p>
 
         {/* the accumulating snapshot, drawn as its milestones */}
         <div className="mt-5">
           <div className="mb-2 flex justify-between text-[11.5px] text-ink-3">
-            <span>Started {local(inc.startedAt, off)}</span><span>Detected {local(inc.detectedAt, off)}</span><span>Resolved {local(inc.resolvedAt, off)}</span>
+            <span><T>Started</T> {local(inc.startedAt, off)}</span><span><T>Detected</T> {local(inc.detectedAt, off)}</span><span><T>Resolved</T> {local(inc.resolvedAt, off)}</span>
           </div>
           <div className="flex h-3 overflow-hidden rounded-full bg-bg">
-            <div style={{ width: `${(mttd / Math.max(1, mttr)) * 100}%`, background: "var(--serious)" }} title="Time to detect" />
-            <div className="ml-[2px] flex-1" style={{ background: "var(--series-4)" }} title="Time to repair" />
+            <div style={{ width: `${(mttd / Math.max(1, mttr)) * 100}%`, background: "var(--serious)" }} title={tr("Time to detect")} />
+            <div className="ml-[2px] flex-1" style={{ background: "var(--series-4)" }} title={tr("Time to repair")} />
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--serious)]" /> Unnoticed for <b className="font-medium tabular">{dur(inc.mttd)}</b> (MTTD)</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--series-4)]" /> Back to normal after <b className="font-medium tabular">{dur(inc.mttr)}</b> (MTTR)</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--serious)]" /> <T v={{ d: <b className="font-medium tabular">{dur(inc.mttd)}</b> }}>{"Unnoticed for {d} (MTTD)"}</T></span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--series-4)]" /> <T v={{ d: <b className="font-medium tabular">{dur(inc.mttr)}</b> }}>{"Back to normal after {d} (MTTR)"}</T></span>
           </div>
-          <p className="mt-1 text-[11.5px] text-ink-3">{day(inc.startedAt)} · local time in {inc.city} (UTC{off >= 0 ? "+" : ""}{off})</p>
+          <p className="mt-1 text-[11.5px] text-ink-3">{day(inc.startedAt)} · {tr("local time in {c}", { c: inc.city })} <span dir="ltr">(UTC{off >= 0 ? "+" : ""}{off})</span></p>
         </div>
 
         <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4">
@@ -130,7 +132,7 @@ function IncidentDetail({ inc }: { inc: Incident }) {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11.5px] text-ink-3">{label}</dt>
+      <dt className="text-[11.5px] text-ink-3">{tr(label)}</dt>
       <dd className="text-[18px] font-medium tabular">{value}</dd>
     </div>
   );
@@ -170,21 +172,21 @@ function DrillThrough({ inc }: { inc: Incident }) {
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-[14px] font-medium">Drill-through to the fact table</h4>
+        <h4 className="text-[14px] font-medium"><T>Drill-through to the fact table</T></h4>
         <span className="flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
-          <Database size={12} /> fact_viewing · server {inc.server} · 10-min buckets{data && !loading ? ` · ${data.ms} ms` : ""}
+          <Database size={12} /> fact_viewing · {tr("server {s}", { s: inc.server })} · {tr("10-min buckets")}{data && !loading ? ` · ${data.ms} ms` : ""}
         </span>
       </div>
-      <p className="mt-1 text-[12.5px] text-ink-2">Every viewing session served by this server, 3 hours either side, read from the partitioned fact table.</p>
+      <p className="mt-1 text-[12.5px] text-ink-2"><T>Every viewing session served by this server, 3 hours either side, read from the partitioned fact table.</T></p>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--series-2)]" /> Sessions that played</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--critical)]" /> Sessions that failed</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[2px] bg-[rgba(241,138,89,0.25)]" /> Unnoticed</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[2px] bg-[rgba(51,140,237,0.22)]" /> Repair</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--series-2)]" /> <T>Sessions that played</T></span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--critical)]" /> <T>Sessions that failed</T></span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[2px] bg-[rgba(241,138,89,0.25)]" /> <T>Unnoticed</T></span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[2px] bg-[rgba(51,140,237,0.22)]" /> <T>Repair</T></span>
       </div>
       <div className="relative mt-2 h-[230px]">
-        {loading && <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3">Reading the fact table…</div>}
-        {!loading && total === 0 && <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3">No sessions on this server in that window.</div>}
+        {loading && <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3"><T>Reading the fact table…</T></div>}
+        {!loading && total === 0 && <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3"><T>No sessions on this server in that window.</T></div>}
         {!loading && data && total > 0 && (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.rows} margin={{ top: 16, right: 4, bottom: 0, left: -12 }} barCategoryGap={1}>
@@ -201,8 +203,8 @@ function DrillThrough({ inc }: { inc: Incident }) {
                   const p = payload[0].payload as Row;
                   return (
                     <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
-                      <div className="text-ink-2">{local(p.t, inc.utcOffset)} local · 10 minutes</div>
-                      <div>{p.ok + p.failed} sessions · <span className="text-critical">{p.failed} failed</span></div>
+                      <div className="text-ink-2">{local(p.t, inc.utcOffset)} {tr("local · 10 minutes")}</div>
+                      <div>{tr("{n} sessions", { n: p.ok + p.failed })} · <span className="text-critical">{tr("{n} failed", { n: p.failed })}</span></div>
                     </div>
                   );
                 }} />

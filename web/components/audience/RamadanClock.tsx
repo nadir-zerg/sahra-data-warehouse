@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { tr } from "@/lib/i18n/runtime";
 import { useMemo, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import type { ClockRow, Country, DayCount, WeekRow } from "@/lib/audience";
@@ -68,9 +70,9 @@ export function RamadanClock({ hours, week, countries, days }: { hours: ClockRow
   const suhoor = { r: sum(profile.ram, [2, 3]), n: sum(profile.norm, [2, 3]) };
   const totR = profile.ram.reduce((a, b) => a + b, 0), totN = profile.norm.reduce((a, b) => a + b, 0);
   const moments = [
-    { n: 1, h: 18.5, title: "Iftar, 18:00–20:00", text: `Families break the fast together: viewing drops to ${Math.round((iftar.r / iftar.n) * 100)}% of a normal evening.` },
-    { n: 2, h: peakH + 0.5, title: `After Taraweeh, ${hh(peakH)}`, text: `The peak hour of the year: ${fmtN(profile.ram[peakH])} sessions a day, the Ramadan series' prime time.` },
-    { n: 3, h: 2.5, title: "Suhoor, 02:00–04:00", text: `People wake to eat before dawn and watch: ${(suhoor.r / suhoor.n).toFixed(1)}× a normal night.` },
+    { n: 1, h: 18.5, title: tr("Iftar, 18:00–20:00"), text: tr("Families break the fast together: viewing drops to {p}% of a normal evening.", { p: Math.round((iftar.r / iftar.n) * 100) }) },
+    { n: 2, h: peakH + 0.5, title: tr("After Taraweeh, {h}", { h: hh(peakH) }), text: tr("The peak hour of the year: {n} sessions a day, the Ramadan series' prime time.", { n: fmtN(profile.ram[peakH]) }) },
+    { n: 3, h: 2.5, title: tr("Suhoor, 02:00–04:00"), text: tr("People wake to eat before dawn and watch: {x}× a normal night.", { x: (suhoor.r / suhoor.n).toFixed(1) }) },
   ];
 
   return (
@@ -78,15 +80,15 @@ export function RamadanClock({ hours, week, countries, days }: { hours: ClockRow
       <div ref={ref} className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-[13px] text-ink-2">
-            Country
+            <T>Country</T>
             <select value={code} onChange={(e) => setCode(e.target.value)} className="rounded-md border border-line bg-bg px-2 py-1.5 text-[13px] text-ink">
-              <option value="ALL">All 22 countries</option>
+              <option value="ALL"><T>All 22 countries</T></option>
               {countries.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
             </select>
           </label>
           <div className="flex gap-4 text-[12px] text-ink-2">
-            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--series-1)]" /> Ramadan day</span>
-            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--ink-3)]" /> Normal day</span>
+            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--series-1)]" /> <T>Ramadan day</T></span>
+            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--ink-3)]" /> <T>Normal day</T></span>
           </div>
         </div>
 
@@ -106,7 +108,7 @@ export function RamadanClock({ hours, week, countries, days }: { hours: ClockRow
               </g>
             );
           })}
-          <text x={c + 4} y={c - R - 2 + 14} fontSize={10} fill="var(--ink-3)">{fmtN(max)}/day</text>
+          <text x={c + 4} y={c - R - 2 + 14} fontSize={10} fill="var(--ink-3)">{tr("{n}/day", { n: fmtN(max) })}</text>
           {hover !== null && <path d={wedge(hover)} fill="var(--ink)" fillOpacity={0.05} />}
           <path d={curve(profile.norm)} fill="var(--ink-3)" fillOpacity={0.1} stroke="var(--ink-3)" strokeWidth={2} />
           <path d={curve(profile.ram)} fill="var(--series-1)" fillOpacity={0.16} stroke="var(--series-1)" strokeWidth={2} />
@@ -133,13 +135,13 @@ export function RamadanClock({ hours, week, countries, days }: { hours: ClockRow
 
         <div className="mt-2 min-h-[40px] rounded-lg bg-bg px-3 py-2 text-[12.5px]">
           {hover === null ? (
-            <span className="text-ink-3">Hover or tap an hour. Midnight is at the top; the clock turns clockwise.</span>
+            <span className="text-ink-3"><T>Hover or tap an hour. Midnight is at the top; the clock turns clockwise.</T></span>
           ) : (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <b className="font-medium tabular">{hh(hover)}–{hh((hover + 1) % 24)}</b>
-              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--series-1)]" />Ramadan <b className="font-medium tabular">{fmtN(profile.ram[hover])}</b></span>
-              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--ink-3)]" />Normal <b className="font-medium tabular">{fmtN(profile.norm[hover])}</b></span>
-              <span className="text-ink-3">sessions a day</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--series-1)]" /><T>Ramadan</T> <b className="font-medium tabular">{fmtN(profile.ram[hover])}</b></span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--ink-3)]" /><T>Normal</T> <b className="font-medium tabular">{fmtN(profile.norm[hover])}</b></span>
+              <span className="text-ink-3"><T>sessions a day</T></span>
             </div>
           )}
         </div>
@@ -147,16 +149,17 @@ export function RamadanClock({ hours, week, countries, days }: { hours: ClockRow
 
       <div className="min-w-0">
         <p className="text-[13.5px] leading-relaxed text-ink-2">
-          A Ramadan day in {code === "ALL" ? "Sahra's 22 markets" : countries.find((x) => x.code === code)?.name} has{" "}
-          <b className="font-medium text-ink">{(totR / totN).toFixed(1)}×</b> the sessions of a normal day, and they come at different hours.
+          <T v={{ m: code === "ALL" ? tr("Sahra's 22 markets") : countries.find((x) => x.code === code)?.name ?? code, x: <b className="font-medium text-ink">{(totR / totN).toFixed(1)}×</b> }}>
+            {"A Ramadan day in {m} has {x} the sessions of a normal day, and they come at different hours."}
+          </T>
         </p>
         <ol className="mt-4 space-y-3">
           {moments.map((m) => (
             <li key={m.n} className="flex gap-3">
               <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-[var(--series-1)] bg-surface-2 text-[10px] font-semibold">{m.n}</span>
               <div>
-                <div className="text-[13.5px] font-medium">{m.title}</div>
-                <div className="text-[12.5px] leading-relaxed text-ink-2">{m.text}</div>
+                <div className="text-[13.5px] font-medium">{tr(m.title)}</div>
+                <div className="text-[12.5px] leading-relaxed text-ink-2">{tr(m.text)}</div>
               </div>
             </li>
           ))}
@@ -189,12 +192,12 @@ function WeekHeat({ week, days }: { week: WeekRow[]; days: DayCount[] }) {
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-[14px] font-medium">Week by hour, all countries</h3>
+        <h3 className="text-[14px] font-medium"><T>Week by hour, all countries</T></h3>
         <div className="flex gap-1 rounded-lg bg-bg p-1" role="tablist" aria-label="Kind of day">
           {[false, true].map((r) => (
             <button key={String(r)} role="tab" aria-selected={ramadan === r} onClick={() => setRamadan(r)}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] ${ramadan === r ? "bg-surface-2 text-ink" : "text-ink-2 hover:text-ink"}`}>
-              {r ? <Moon size={13} aria-hidden /> : <Sun size={13} aria-hidden />}{r ? "Ramadan" : "Normal"}
+              {r ? <Moon size={13} aria-hidden /> : <Sun size={13} aria-hidden />}{tr(r ? "Ramadan" : "Normal")}
             </button>
           ))}
         </div>
@@ -203,7 +206,7 @@ function WeekHeat({ week, days }: { week: WeekRow[]; days: DayCount[] }) {
         <svg width={width} height={ch * 7 + 18} role="img" aria-label="Sessions per day by weekday and local hour">
           {DOW.map((d, i) => (
             <g key={d}>
-              <text x={0} y={i * ch + ch / 2 + 4} fontSize={11} fill={i === 4 || i === 5 ? "var(--ink)" : "var(--ink-2)"}>{d}</text>
+              <text x={0} y={i * ch + ch / 2 + 4} fontSize={11} fill={i === 4 || i === 5 ? "var(--ink)" : "var(--ink-2)"}>{tr(d)}</text>
               {Array.from({ length: 24 }, (_, h) => {
                 const v = val(i + 1, h);
                 const [r, g, b] = rampColor(RAMPS.amber, v / max);
@@ -222,16 +225,16 @@ function WeekHeat({ week, days }: { week: WeekRow[]; days: DayCount[] }) {
         {tip && (
           <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]"
             style={{ left: Math.min(Math.max(tip.x, 80), width - 80), top: tip.y - 6 }}>
-            <div className="text-ink-2">{DOW[tip.dow]} {hh(tip.h)} · {ramadan ? "Ramadan" : "normal"}</div>
-            <b className="font-medium tabular">{fmtN(tip.v)}</b> sessions a day
+            <div className="text-ink-2">{tr(DOW[tip.dow])} {hh(tip.h)} · {tr(ramadan ? "Ramadan" : "normal")}</div>
+            <T v={{ n: <b className="font-medium tabular">{fmtN(tip.v)}</b> }}>{"{n} sessions a day"}</T>
           </div>
         )}
       </div>
       <div className="mt-2 flex items-center gap-2 text-[11px] text-ink-3">
-        <span>Fewer</span>
+        <span><T>Fewer</T></span>
         <span className="h-2 w-28 rounded-full" style={{ background: `linear-gradient(90deg, ${RAMPS.amber.join(",")})` }} />
-        <span>More ({fmtN(max)} a day)</span>
-        <span className="ml-auto hidden sm:inline">Fri and Sat are the weekend in most markets</span>
+        <span>{tr("More ({n} a day)", { n: fmtN(max) })}</span>
+        <span className="ml-auto hidden sm:inline"><T>Fri and Sat are the weekend in most markets</T></span>
       </div>
     </div>
   );

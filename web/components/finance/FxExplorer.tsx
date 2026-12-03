@@ -1,4 +1,5 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
 import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CountryInfo, FxMonth, PricePoint } from "@/lib/finance";
@@ -34,24 +35,27 @@ export function FxExplorer({ months, prices, countries }: { months: FxMonth[]; p
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-[13px] text-ink-2">
-            Country
+            <T>Country</T>
             <select value={code} onChange={(e) => setCode(e.target.value)}
               className="rounded-md border border-line bg-bg px-2 py-1.5 text-[13px] text-ink">
               {countries.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.currency})</option>)}
             </select>
           </label>
           <div className="flex gap-4 text-[12px] text-ink-2">
-            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--series-1)]" /> Reported (USD)</span>
-            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--ink-3)]" /> At Jan 2024 rates</span>
+            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--series-1)]" /> <T>Reported (USD)</T></span>
+            <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-[var(--ink-3)]" /> <T>At Jan 2024 rates</T></span>
           </div>
         </div>
         {sel && (
           <p className="mt-3 text-[13.5px] leading-relaxed text-ink-2">
-            Last 12 months in {name[code]?.name}: <b className="font-medium text-ink">{usd(sel.reported)}</b> reported,{" "}
-            <b className="font-medium text-ink">{usd(sel.constant)}</b> at constant currency.{" "}
+            <T v={{ c: name[code]?.name ?? code, r: <b className="font-medium text-ink">{usd(sel.reported)}</b>, k: <b className="font-medium text-ink">{usd(sel.constant)}</b> }}>
+              {"Last 12 months in {c}: {r} reported, {k} at constant currency."}
+            </T>{" "}
             {Math.abs(sel.diff) < sel.constant * 0.01
-              ? `The ${name[code]?.currency} barely moved against the dollar.`
-              : <>The exchange rate {sel.diff < 0 ? "cost" : "added"} <b className={`font-medium ${sel.diff < 0 ? "text-critical" : "text-good"}`}>{usd(Math.abs(sel.diff))}</b>.</>}
+              ? <T v={{ c: name[code]?.currency ?? "" }}>{"The {c} barely moved against the dollar."}</T>
+              : <T v={{ d: <b className={`font-medium ${sel.diff < 0 ? "text-critical" : "text-good"}`}>{usd(Math.abs(sel.diff))}</b> }}>
+                  {sel.diff < 0 ? "The exchange rate cost {d}." : "The exchange rate added {d}."}
+                </T>}
           </p>
         )}
         <div className="mt-3 h-[260px]">
@@ -67,8 +71,8 @@ export function FxExplorer({ months, prices, countries }: { months: FxMonth[]; p
                   return (
                     <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
                       <div className="text-ink-2">{mLong(r.m)} · 1 USD = {Number(r.fx).toFixed(2)} {name[code]?.currency}</div>
-                      <div className="flex gap-3">Reported <b className="ml-auto font-medium tabular">{usd(r.reported)}</b></div>
-                      <div className="flex gap-3 text-ink-2">At Jan 2024 rates <b className="ml-auto font-medium tabular text-ink">{usd(r.constant)}</b></div>
+                      <div className="flex gap-3"><T>Reported</T> <b className="ml-auto font-medium tabular">{usd(r.reported)}</b></div>
+                      <div className="flex gap-3 text-ink-2"><T>At Jan 2024 rates</T> <b className="ml-auto font-medium tabular text-ink">{usd(r.constant)}</b></div>
                     </div>
                   );
                 }} />
@@ -79,19 +83,19 @@ export function FxExplorer({ months, prices, countries }: { months: FxMonth[]; p
           </ResponsiveContainer>
         </div>
 
-        <h3 className="mt-6 text-[14px] font-medium">Price book · {name[code]?.name}</h3>
-        <p className="mt-1 text-[12.5px] text-ink-2">Each price is valid from one date to another, like a type 2 slowly changing dimension.</p>
+        <h3 className="mt-6 text-[14px] font-medium"><T>Price book</T> · {name[code]?.name}</h3>
+        <p className="mt-1 text-[12.5px] text-ink-2"><T>Each price is valid from one date to another, like a type 2 slowly changing dimension.</T></p>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11.5px] text-ink-3">
-              <tr><th className="pb-2 font-normal">Plan</th><th className="pb-2 font-normal">Valid from</th><th className="pb-2 font-normal">Valid to</th><th className="pb-2 text-right font-normal">Price</th></tr>
+              <tr><th className="pb-2 font-normal"><T>Plan</T></th><th className="pb-2 font-normal"><T>Valid from</T></th><th className="pb-2 font-normal"><T>Valid to</T></th><th className="pb-2 text-right font-normal"><T>Price</T></th></tr>
             </thead>
             <tbody className="tabular">
               {book.map((p) => (
                 <tr key={p.plan + p.from} className="border-t border-line">
                   <td className="py-1.5">{p.plan.charAt(0) + p.plan.slice(1).toLowerCase()}</td>
                   <td className="py-1.5 text-ink-2">{p.from}</td>
-                  <td className="py-1.5 text-ink-2">{p.to.startsWith("9999") ? <span className="text-good">current</span> : p.to}</td>
+                  <td className="py-1.5 text-ink-2">{p.to.startsWith("9999") ? <span className="text-good"><T>current</T></span> : p.to}</td>
                   <td className="py-1.5 text-right">{Number(p.price).toFixed(2)} {p.currency}</td>
                 </tr>
               ))}
@@ -101,10 +105,9 @@ export function FxExplorer({ months, prices, countries }: { months: FxMonth[]; p
       </div>
 
       <div>
-        <h3 className="text-[14px] font-medium">Currency effect, last 12 months</h3>
+        <h3 className="text-[14px] font-medium"><T>Currency effect, last 12 months</T></h3>
         <p className="mt-1 text-[12.5px] text-ink-2">
-          Reported minus constant-currency revenue. In total the exchange rates {total < 0 ? "cost" : "added"}{" "}
-          <b className="font-medium text-ink">{usd(Math.abs(total))}</b>. Click a country.
+          <T v={{ a: <b className="font-medium text-ink">{usd(Math.abs(total))}</b> }}>{total < 0 ? "Reported minus constant-currency revenue. In total the exchange rates cost {a}. Click a country." : "Reported minus constant-currency revenue. In total the exchange rates added {a}. Click a country."}</T>
         </p>
         <ul className="mt-3 space-y-1">
           {impact.filter((r) => Math.abs(r.diff) >= 50).map((r) => {
@@ -129,7 +132,7 @@ export function FxExplorer({ months, prices, countries }: { months: FxMonth[]; p
           })}
         </ul>
         <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
-          No effect (under $50) in {impact.filter((r) => Math.abs(r.diff) < 50).length} markets whose currency held steady against the dollar:{" "}
+          <T v={{ n: impact.filter((r) => Math.abs(r.diff) < 50).length }}>{"No effect (under $50) in {n} markets whose currency held steady against the dollar:"}</T>{" "}
           {impact.filter((r) => Math.abs(r.diff) < 50).map((r) => (
             <button key={r.code} onClick={() => setCode(r.code)} className="mr-1.5 underline-offset-2 hover:text-amber hover:underline">{r.name}</button>
           ))}

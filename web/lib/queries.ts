@@ -55,6 +55,10 @@ export type Story = {
   figure: string;
   figureLabel: string;
   body: string;
+  /** values for the {placeholders} in kicker, title, figureLabel and body (the texts are translation keys) */
+  v: Record<string, string | number>;
+  /** ISO date shown after the kicker, formatted in the reader's language */
+  date?: string;
   href: string;
   tone: "critical" | "serious" | "warning" | "good" | "info";
 };
@@ -73,24 +77,27 @@ export async function getStories(): Promise<Story[]> {
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   return [
     {
-      id: "outage", kicker: "Incident · " + fmtDate(inc.date), tone: "critical",
-      title: `The night ${inc.server} went dark`,
+      id: "outage", kicker: "Incident", date: inc.date, tone: "critical",
+      title: "The night {server} went dark",
       figure: inc.customers.toLocaleString("en-US"), figureLabel: "customers hit",
-      body: `During a season finale. Detected after ${inc.mttd} min, fixed after ${inc.mttr} min. $${Math.round(inc.risk).toLocaleString("en-US")} of monthly revenue at risk.`,
+      body: "During a season finale. Detected after {mttd} min, fixed after {mttr} min. ${risk} of monthly revenue at risk.",
+      v: { server: inc.server, mttd: inc.mttd, mttr: inc.mttr, risk: Math.round(inc.risk).toLocaleString("en-US") },
       href: "/operations",
     },
     {
       id: "carrier", kicker: "Payments · Algeria", tone: "serious",
       title: "Carrier billing is failing quietly",
-      figure: pct(dz.peak), figureLabel: `carrier failures at the peak (${dz.month})`,
-      body: `Normally ${pct(dz.base)}. Customers do not cancel. Their payment fails, and they disappear as involuntary churn.`,
+      figure: pct(dz.peak), figureLabel: "carrier failures at the peak ({month})",
+      body: "Normally {base}. Customers do not cancel. Their payment fails, and they disappear as involuntary churn.",
+      v: { month: dz.month, base: pct(dz.base) },
       href: "/finance",
     },
     {
       id: "ramadan", kicker: "Audience · Ramadan 2025", tone: "info",
       title: "Ramadan is our Super Bowl",
       figure: `×${(ram.ram / ram.normal).toFixed(1)}`, figureLabel: "daily sessions vs a normal day",
-      body: `Viewing almost stops at Iftar (18–19h, ${Math.round(ram.iftar).toLocaleString("en-US")} sessions) and explodes after Taraweeh (21–23h, ${Math.round(ram.other).toLocaleString("en-US")}).`,
+      body: "Viewing almost stops at Iftar (18–19h, {iftar} sessions) and explodes after Taraweeh (21–23h, {other}).",
+      v: { iftar: Math.round(ram.iftar).toLocaleString("en-US"), other: Math.round(ram.other).toLocaleString("en-US") },
       href: "/audience",
     },
     {
@@ -98,20 +105,23 @@ export async function getStories(): Promise<Story[]> {
       title: "The Eid cliff",
       figure: `×${(eid.after / eid.normal).toFixed(1)}`, figureLabel: "voluntary cancellations in Eid week",
       body: "Viewers who joined for the Ramadan series leave as soon as it ends. Retention offers belong on the last night of Ramadan.",
+      v: {},
       href: "/audience",
     },
     {
       id: "tv", kicker: "Product · Android TV app 5.2", tone: "serious",
       title: "A release that made TVs slow",
-      figure: `${(tv.bad / 1000).toFixed(1)} s`, figureLabel: `startup time, vs ${(tv.good / 1000).toFixed(1)} s on other TVs`,
-      body: `Only one OS and one version. Viewers finish ${pct(tv.completion)} of what they start, vs ${pct(tv.okCompletion)} elsewhere.`,
+      figure: `${(tv.bad / 1000).toFixed(1)} s`, figureLabel: "startup time, vs {good} s on other TVs",
+      body: "Only one OS and one version. Viewers finish {c} of what they start, vs {ok} elsewhere.",
+      v: { good: (tv.good / 1000).toFixed(1), c: pct(tv.completion), ok: pct(tv.okCompletion) },
       href: "/operations",
     },
     {
       id: "zombie", kicker: "Content · licence spend", tone: "warning",
       title: "Zombie titles",
-      figure: `$${(z.cost / 1e6).toFixed(1)}M`, figureLabel: `licence cost of ${z.n} titles`,
-      body: `They were watched for only ${Math.round(z.hours).toLocaleString("en-US")} hours in total, more than $30,000 per hour watched.`,
+      figure: `$${(z.cost / 1e6).toFixed(1)}M`, figureLabel: "licence cost of {n} titles",
+      body: "They were watched for only {h} hours in total, more than $30,000 per hour watched.",
+      v: { n: z.n, h: Math.round(z.hours).toLocaleString("en-US") },
       href: "/audience",
     },
   ];

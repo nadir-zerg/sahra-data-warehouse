@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { tr } from "@/lib/i18n/runtime";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { PlanMonth } from "@/lib/finance";
@@ -24,14 +26,14 @@ export function MrrByPlan({ data }: { data: PlanMonth[] }) {
           {(["mrr", "subs"] as const).map((k) => (
             <button key={k} role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
               className={`rounded-md px-3 py-1.5 text-[13px] ${mode === k ? "bg-surface-2 text-ink" : "text-ink-2 hover:text-ink"}`}>
-              {k === "mrr" ? "MRR (USD)" : "Subscribers"}
+              {tr(k === "mrr" ? "MRR (USD)" : "Subscribers")}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
           {[...PLANS].reverse().map((p) => (
             <span key={p.key} className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} /> {p.label}
+              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} /> {tr(p.label)}
               <span className="tabular text-ink-3">{fmt(Number(last[p.key]))}</span>
             </span>
           ))}
@@ -43,7 +45,7 @@ export function MrrByPlan({ data }: { data: PlanMonth[] }) {
             <CartesianGrid vertical={false} />
             <XAxis dataKey="m" tickFormatter={mLabel} tickLine={false} axisLine={{ stroke: "var(--axis)" }} minTickGap={36} />
             <YAxis tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => (mode === "mrr" ? `$${Math.round(v / 1000)}k` : `${Math.round(v / 1000)}k`)} />
-            <ReferenceLine x="2025-06" stroke="var(--ink-3)" label={{ value: "Mobile plan launched", position: "insideTopLeft", fill: "var(--ink-2)", fontSize: 11, offset: -14 }} />
+            <ReferenceLine x="2025-06" stroke="var(--ink-3)" label={{ value: tr("Mobile plan launched"), position: "insideTopLeft", fill: "var(--ink-2)", fontSize: 11, offset: -14 }} />
             <Tooltip cursor={{ stroke: "var(--ink-3)" }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
@@ -51,14 +53,14 @@ export function MrrByPlan({ data }: { data: PlanMonth[] }) {
                 const total = PLANS.reduce((s, p) => s + Number(r[p.key] ?? 0), 0);
                 return (
                   <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
-                    <div className="mb-1 text-ink-2">End of {mLong(String(r.m))}</div>
+                    <div className="mb-1 text-ink-2">{tr("End of {m}", { m: mLong(String(r.m)) })}</div>
                     {[...PLANS].reverse().map((p) => (
                       <div key={p.key} className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full" style={{ background: p.color }} /> {p.label}
+                        <span className="h-2 w-2 rounded-full" style={{ background: p.color }} /> {tr(p.label)}
                         <b className="ml-auto pl-4 font-medium tabular">{fmt(Number(r[p.key] ?? 0))}</b>
                       </div>
                     ))}
-                    <div className="mt-1 flex border-t border-line pt-1 text-ink-2">Total<b className="ml-auto pl-4 font-medium tabular text-ink">{fmt(total)}</b></div>
+                    <div className="mt-1 flex border-t border-line pt-1 text-ink-2"><T>Total</T><b className="ml-auto pl-4 font-medium tabular text-ink">{fmt(total)}</b></div>
                   </div>
                 );
               }} />

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug, FlaskConical } from "lucide-react";
-import { LangMenu, LangProvider, useT } from "@/components/i18n/Lang";
+import { LangMenu, LangProvider, useLang, useT } from "@/components/i18n/Lang";
 
 const NAV = [
   { href: "/", label: "Overview", short: "Home", icon: LayoutDashboard, group: "Dashboard" },
@@ -49,6 +49,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
 function Frame({ children }: { children: React.ReactNode }) {
   const t = useT();
+  const { lang } = useLang();
   const path = usePathname();
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
@@ -112,7 +113,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         <div className="panel min-h-[calc(100dvh-5rem)] rounded-t-[28px] lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-[32px]">
           <PanelLight />
           <div className="absolute end-5 top-5 z-40 hidden lg:block"><LangMenu /></div>
-          <main className="mx-auto max-w-[1280px] px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-9">{children}</main>
+          <main key={lang} className="mx-auto max-w-[1280px] px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-9">{children}</main>
         </div>
       </div>
 

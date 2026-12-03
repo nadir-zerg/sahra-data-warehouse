@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { loc, tr } from "@/lib/i18n/runtime";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlyToInterpolator, type MapViewState } from "@deck.gl/core";
@@ -12,7 +14,7 @@ import type { SqlDoc } from "../concepts";
 
 const DeckMap = dynamic(() => import("./DeckMap"), {
   ssr: false,
-  loading: () => <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3">Loading the 3D map…</div>,
+  loading: () => <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3"><T>Loading the 3D map…</T></div>,
 });
 
 const MAX_H = 650_000; // metres for the tallest country in the whole period
@@ -54,7 +56,7 @@ const TOURS: Tour[] = [
 ];
 
 const monthLabel = (m: string) =>
-  new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  new Date(m + "-01T00:00:00Z").toLocaleDateString(loc(), { month: "short", year: "numeric", timeZone: "UTC" });
 
 export function MapExplorer({
   countries, months: rows, cities, servers: serverList, serverMonths, doc,
@@ -151,13 +153,13 @@ export function MapExplorer({
       {/* header + metric switch */}
       <div className="pointer-events-none absolute inset-x-0 top-0 p-4 sm:p-6">
         <div className="pointer-events-auto max-w-[640px]">
-          <h1 className="text-[22px] font-semibold leading-tight sm:text-[26px]">The Arab world, by night</h1>
-          <p className="mt-1 text-[13px] text-ink-2">22 markets. Height and colour show {metric.label.toLowerCase()} in {monthLabel(month)}. Drag to rotate, scroll to zoom.</p>
+          <h1 className="text-[22px] font-semibold leading-tight sm:text-[26px]"><T>The Arab world, by night</T></h1>
+          <p className="mt-1 text-[13px] text-ink-2">{tr("22 markets. Height and colour show {m} in {d}. Drag to rotate, scroll to zoom.", { m: tr(metric.label).toLowerCase(), d: monthLabel(month) })}</p>
           <div className="mt-3 flex flex-wrap gap-1 rounded-xl border border-line bg-surface/90 p-1 shadow-[var(--shadow)] backdrop-blur" role="tablist" aria-label="Measure">
             {METRICS.map((m) => (
               <button key={m.key} role="tab" aria-selected={m.key === metricKey} onClick={() => setMetricKey(m.key)}
                 className={`rounded-lg px-2.5 py-1.5 text-[12.5px] transition-colors ${m.key === metricKey ? "bg-side text-side-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`}>
-                <span className="sm:hidden">{m.short}</span><span className="hidden sm:inline">{m.label}</span>
+                <span className="sm:hidden">{tr(m.short)}</span><span className="hidden sm:inline">{tr(m.label)}</span>
               </button>
             ))}
           </div>
@@ -173,7 +175,7 @@ export function MapExplorer({
         ) : (
           <div className="card p-4">
             <div className="text-[12px] text-ink-3">{monthLabel(month)} · ranking</div>
-            <div className="mt-0.5 text-[15px] font-medium">{metric.label}</div>
+            <div className="mt-0.5 text-[15px] font-medium">{tr(metric.label)}</div>
             <ol className="mt-3 space-y-1.5">
               {ranking.slice(0, 8).map((r, i) => (
                 <li key={r.code}>
@@ -185,7 +187,7 @@ export function MapExplorer({
                 </li>
               ))}
             </ol>
-            <p className="mt-3 border-t border-line pt-2 text-[11.5px] text-ink-3">{metric.additivity}. Click a country for details.</p>
+            <p className="mt-3 border-t border-line pt-2 text-[11.5px] text-ink-3">{tr(metric.additivity)}. Click a country for details.</p>
           </div>
         )}
       </aside>
@@ -197,7 +199,7 @@ export function MapExplorer({
           {hover.kind === "country" && (
             <>
               <div className="font-medium text-ink">{name[hover.code]?.name}</div>
-              <div className="text-ink-2">{metric.label}: <b className="font-medium text-ink tabular">{metric.fmt(val(hover.code))}</b></div>
+              <div className="text-ink-2">{tr(metric.label)}: <b className="font-medium text-ink tabular">{metric.fmt(val(hover.code))}</b></div>
               <div className="text-ink-3">{monthLabel(month)}</div>
             </>
           )}
@@ -205,14 +207,14 @@ export function MapExplorer({
             <>
               <div className="flex items-center gap-1.5 font-medium text-ink"><Building2 size={13} /> {hover.city.city}</div>
               <div className="text-ink-2">{hover.city.watch.toLocaleString("en-US")} hours watched · {hover.city.viewers.toLocaleString("en-US")} viewers</div>
-              <div className="text-ink-3">City level of the geography ROLLUP, latest year</div>
+              <div className="text-ink-3"><T>City level of the geography ROLLUP, latest year</T></div>
             </>
           )}
           {hover.kind === "server" && (
             <>
               <div className="flex items-center gap-1.5 font-medium text-ink"><Server size={13} /> {hover.server.id} · {hover.server.city}</div>
               <div className="text-ink-2">{hover.server.provider} · {hover.server.capacity} Gbps</div>
-              <div className="text-ink-2">5xx rate in {monthLabel(month)}: <b className="font-medium text-ink tabular">{(hover.server.errorRate * 100).toFixed(2)}%</b> · {serverStatus(hover.server).label}</div>
+              <div className="text-ink-2">{tr("5xx rate in {m}:", { m: monthLabel(month) })} <b className="font-medium text-ink tabular">{(hover.server.errorRate * 100).toFixed(2)}%</b> · {tr(serverStatus(hover.server).label)}</div>
               <div className="text-ink-3">{monthLabel(month)}: {hover.server.incidents} incidents · {hover.server.downMinutes.toLocaleString("en-US")} min down</div>
             </>
           )}
@@ -229,15 +231,15 @@ export function MapExplorer({
         )}
         <div className="card mx-auto max-w-[980px] p-3 sm:p-4">
           <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-            <span className="shrink-0 self-center pr-1 text-[12px] text-ink-3">Stories:</span>
-            {TOURS.map((tr) => (
-              <button key={tr.id} onClick={() => runTour(tr)}
+            <span className="shrink-0 self-center pr-1 text-[12px] text-ink-3"><T>Stories:</T></span>
+            {TOURS.map((tour) => (
+              <button key={tour.id} onClick={() => runTour(tour)}
                 className="shrink-0 rounded-full border border-line px-3 py-1 text-[12.5px] text-ink-2 transition-colors hover:border-accent hover:text-ink">
-                {tr.label}
+                {tr(tour.label)}
               </button>
             ))}
             <button onClick={() => { home(); setSelected(null); setCaption(null); }} className="ml-auto flex shrink-0 items-center gap-1 rounded-full px-2 text-[12.5px] text-ink-3 hover:text-ink">
-              <RotateCcw size={13} /> Reset view
+              <RotateCcw size={13} /> {tr("Reset view")}
             </button>
           </div>
           <div className="flex items-center gap-3">
@@ -256,16 +258,16 @@ export function MapExplorer({
               <span className="text-ink-3">{metric.fmt(0)}</span>
               <span className="h-2 w-28 rounded-full" style={{ background: `linear-gradient(90deg, ${RAMPS[metric.ramp].join(",")})` }} />
               <span className="text-ink-3">{metric.fmt(maxVal)}</span>
-              <span className="text-ink-3">· √ scale, same for every month</span>
+              <span className="text-ink-3">· {tr("√ scale, same for every month")}</span>
             </span>
             <label className="flex cursor-pointer items-center gap-1.5">
               <input type="checkbox" checked={showCities} onChange={(e) => setShowCities(e.target.checked)} className="accent-[#16A34A]" />
-              <span className="inline-block h-3 w-1 rounded-sm bg-ink" /> Cities (hours watched)
+              <span className="inline-block h-3 w-1 rounded-sm bg-ink" /> {tr("Cities (hours watched)")}
             </label>
             <label className="flex cursor-pointer items-center gap-1.5">
               <input type="checkbox" checked={showServers} onChange={(e) => setShowServers(e.target.checked)} className="accent-[#16A34A]" />
-              CDN servers:
-              <Dot c="#1D7F3A" /> Healthy <Dot c="#E3A008" /> Degraded <Dot c="#C23A3A" /> Critical
+              {tr("CDN servers:")}
+              <Dot c="#1D7F3A" /> {tr("Healthy")} <Dot c="#E3A008" /> {tr("Degraded")} <Dot c="#C23A3A" /> {tr("Critical")}
             </label>
           </div>
           <SqlButton doc={doc} />
@@ -310,9 +312,9 @@ function CountryPanel({
         </div>
         <button onClick={onClose} aria-label="Close" className="text-ink-3 hover:text-ink"><X size={18} /></button>
       </div>
-      <div className="mt-3 text-[12px] text-ink-2">{metric.label} · {monthLabel(month)}</div>
+      <div className="mt-3 text-[12px] text-ink-2">{tr(metric.label)} · {monthLabel(month)}</div>
       <div className="text-[26px] font-medium leading-tight tabular">{cur ? metric.fmt(metric.value(cur)) : "–"}</div>
-      <svg width="100%" viewBox={`0 0 ${w} ${h}`} className="mt-2 overflow-visible" aria-label={`${metric.label} over time`}>
+      <svg width="100%" viewBox={`0 0 ${w} ${h}`} className="mt-2 overflow-visible" aria-label={`${tr(metric.label)} over time`}>
         <line x1={0} x2={w} y1={h - 4} y2={h - 4} stroke="var(--grid)" />
         <path d={path} fill="none" stroke={stroke} strokeWidth={1.75} strokeLinejoin="round" />
         <circle cx={pts[mi][0]} cy={pts[mi][1]} r={3.5} fill={stroke} stroke="var(--surface)" strokeWidth={2} />
@@ -321,13 +323,13 @@ function CountryPanel({
       {cur && !compact && (
         <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-3 text-[12px]">
           {METRICS.filter((m) => m.key !== metric.key).map((m) => (
-            <div key={m.key}><dt className="text-ink-3">{m.short}</dt><dd className="tabular text-ink">{m.fmt(m.value(cur))}</dd></div>
+            <div key={m.key}><dt className="text-ink-3">{tr(m.short)}</dt><dd className="tabular text-ink">{m.fmt(m.value(cur))}</dd></div>
           ))}
         </dl>
       )}
       {!compact && cities.length > 0 && (
         <div className="mt-3 border-t border-line pt-3 text-[12px]">
-          <div className="mb-1.5 text-ink-3">Top cities by hours watched</div>
+          <div className="mb-1.5 text-ink-3"><T>Top cities by hours watched</T></div>
           {cities.sort((a, b) => b.watch - a.watch).slice(0, 3).map((c) => (
             <div key={c.city} className="flex justify-between"><span>{c.city}</span><span className="tabular text-ink-2">{c.watch.toLocaleString("en-US")} h</span></div>
           ))}
@@ -341,7 +343,7 @@ function CountryPanel({
             return (
               <div key={s.id} className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[11.5px]">{s.id}</span>
-                <span className="flex items-center gap-1.5 text-ink-2"><Dot c={`rgb(${st.color.join(",")})`} /> {st.label} · {(s.errorRate * 100).toFixed(2)}%</span>
+                <span className="flex items-center gap-1.5 text-ink-2"><Dot c={`rgb(${st.color.join(",")})`} /> {tr(st.label)} · {(s.errorRate * 100).toFixed(2)}%</span>
               </div>
             );
           })}

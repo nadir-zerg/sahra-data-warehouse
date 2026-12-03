@@ -1,4 +1,6 @@
 "use client";
+import { tr } from "@/lib/i18n/runtime";
+import { T } from "@/components/i18n/Lang";
 import { useState } from "react";
 import { CheckCircle2, CircleSlash } from "lucide-react";
 import type { Run, Step } from "@/lib/warehouse";
@@ -16,8 +18,8 @@ export function EtlRun({ runs, steps }: { runs: Run[]; steps: Step[] }) {
     <div className="grid gap-6 xl:grid-cols-[1fr_260px]">
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-[14px] font-medium">Run #{last?.id} · {last?.type} load · {dur((last?.seconds ?? 0) * 1000)}</h3>
-          <span className="text-[12px] text-ink-3">Each bar is one step of <span className="font-mono">CALL etl.run_full_load()</span>, placed on the run&apos;s clock</span>
+          <h3 className="text-[14px] font-medium">{tr("Run #{i} · {t} load · {d}", { i: last?.id ?? "", t: last?.type ?? "", d: dur((last?.seconds ?? 0) * 1000) })}</h3>
+          <span className="text-[12px] text-ink-3"><T v={{ c: <span className="font-mono">CALL etl.run_full_load()</span> }}>{"Each bar is one step of {c}, placed on the run's clock"}</T></span>
         </div>
         <ul className="mt-3 space-y-[3px]" onMouseLeave={() => setHover(null)}>
           {steps.map((s, i) => (
@@ -45,25 +47,25 @@ export function EtlRun({ runs, steps }: { runs: Run[]; steps: Step[] }) {
               <span className="text-ink-2">took <b className="font-medium tabular text-ink">{dur(h.ms)}</b></span>
             </div>
           ) : (
-            <span className="text-ink-3">Hover a step for its row counts. Pink steps rejected rows into <span className="font-mono">etl.rejects</span>.</span>
+            <span className="text-ink-3"><T v={{ e: <span className="font-mono">etl.rejects</span> }}>{"Hover a step for its row counts. Pink steps rejected rows into {e}."}</T></span>
           )}
         </div>
       </div>
       <div>
-        <h3 className="text-[14px] font-medium">Load history</h3>
+        <h3 className="text-[14px] font-medium"><T>Load history</T></h3>
         <ul className="mt-2 space-y-2 text-[12.5px]">
           {[...runs].reverse().map((r) => (
             <li key={r.id} className="flex items-center gap-2">
               {r.status === "SUCCESS" ? <CheckCircle2 size={14} className="text-good" aria-hidden /> : <CircleSlash size={14} className="text-ink-3" aria-hidden />}
               <span className="font-mono">#{r.id}</span>
               <span className="text-ink-2">{r.type}</span>
-              <span className={r.status === "SUCCESS" ? "text-good" : "text-ink-3"}>{r.status === "SUCCESS" ? "success" : "stopped"}</span>
+              <span className={r.status === "SUCCESS" ? "text-good" : "text-ink-3"}>{tr(r.status === "SUCCESS" ? "success" : "stopped")}</span>
               <span className="ml-auto tabular text-ink-3">{r.seconds != null ? dur(r.seconds * 1000) : "–"}</span>
             </li>
           ))}
         </ul>
         <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">
-          Every run gets a row in <span className="font-mono">etl.load_run</span> and one log row per step in <span className="font-mono">etl.load_log</span>. Stopped runs were interrupted during development and never finished.
+          <T v={{ r: <span className="font-mono">etl.load_run</span>, l: <span className="font-mono">etl.load_log</span> }}>{"Every run gets a row in {r} and one log row per step in {l}. Stopped runs were interrupted during development and never finished."}</T>
         </p>
       </div>
     </div>

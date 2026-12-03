@@ -16,7 +16,7 @@ export const metadata = { title: "Under the hood" };
 
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 const size = (b: number) => (b >= 1 << 30 ? `${(b / (1 << 30)).toFixed(2)} GB` : b >= 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} kB`);
-const millions = (v: number) => `${(v / 1e6).toFixed(1)} million`;
+const millions = (v: number) => <T v={{ n: (v / 1e6).toFixed(1) }}>{"{n} million"}</T>;
 
 const MV_SOURCE: Record<string, string> = {
   mv_daily_kpi: "All four facts, one row per day",
@@ -45,13 +45,13 @@ async function WarehousePage() {
   // the indexes designed for queries (keys and constraint indexes are counted separately)
 
   const rel: SqlDoc["queries"] = [{ label: "Every table, partitioned table and materialized view, with exact row counts and sizes (system catalogue)", sql: SQL.relations }];
-  const tiles: { label: string; value: string; note: string; doc: Omit<SqlDoc, "title"> }[] = [
-    { label: "Rows in the warehouse", value: n(sum(dw)), note: `${facts.length} facts + ${dims.length} dimensions · ${size(dwBytes)}`, doc: { queries: rel, concepts: ["catalog", "constellation"] } },
-    { label: "Raw rows staged", value: n(sum(staging)), note: `${staging.length} source tables, all text`, doc: { queries: rel, concepts: ["etl", "catalog"], note: "Staging counts come from etl.source_profile, a snapshot taken at load time (the online copy ships without the raw staging rows)." } },
+  const tiles: { label: string; value: string; note: React.ReactNode; doc: Omit<SqlDoc, "title"> }[] = [
+    { label: "Rows in the warehouse", value: n(sum(dw)), note: <T v={{ a: facts.length, b: dims.length, s: size(dwBytes) }}>{"{a} facts + {b} dimensions · {s}"}</T>, doc: { queries: rel, concepts: ["catalog", "constellation"] } },
+    { label: "Raw rows staged", value: n(sum(staging)), note: <T v={{ n: staging.length }}>{"{n} source tables, all text"}</T>, doc: { queries: rel, concepts: ["etl", "catalog"], note: "Staging counts come from etl.source_profile, a snapshot taken at load time (the online copy ships without the raw staging rows)." } },
     { label: "Rows rejected", value: n(rejected), note: "Last run · kept in etl.rejects", doc: { queries: [{ label: "Rejected rows of the last run, by reason", sql: SQL.rejects }], concepts: ["etl", "dataQuality"] } },
     { label: "Monthly partitions", value: String(w.partitions.length), note: "fact_viewing, by date_key", doc: { queries: [{ label: "The partitions of fact_viewing and their bounds", sql: SQL.partitions }], concepts: ["partition", "catalog"] } },
-    { label: "Indexes", value: String(dwIndexes.filter((i) => i.name.startsWith("ix_")).length), note: `${dwIndexes.filter((i) => i.method === "brin").length} BRIN · ${dwIndexes.filter((i) => i.partial).length} partial`, doc: { queries: [{ label: "Every index of dw and mart with its access method", sql: SQL.indexes }], concepts: ["brin", "catalog"] } },
-    { label: "Materialized views", value: String(marts.length), note: `${n(sum(marts))} rows serve every page`, doc: { queries: rel, concepts: ["mview", "catalog"] } },
+    { label: "Indexes", value: String(dwIndexes.filter((i) => i.name.startsWith("ix_")).length), note: <T v={{ a: dwIndexes.filter((i) => i.method === "brin").length, b: dwIndexes.filter((i) => i.partial).length }}>{"{a} BRIN · {b} partial"}</T>, doc: { queries: [{ label: "Every index of dw and mart with its access method", sql: SQL.indexes }], concepts: ["brin", "catalog"] } },
+    { label: "Materialized views", value: String(marts.length), note: <T v={{ n: n(sum(marts)) }}>{"{n} rows serve every page"}</T>, doc: { queries: rel, concepts: ["mview", "catalog"] } },
   ];
 
   const stages = [
@@ -86,9 +86,9 @@ async function WarehousePage() {
                   <span className={`grid h-6 w-6 place-items-center rounded-full text-[11.5px] font-semibold ${edge ? "bg-white/15 text-white" : "bg-accent text-frame"}`}>{i + 1}</span>
                   <span className={`font-mono text-[13.5px] font-medium ${edge ? "text-white" : "text-ink"}`}>{s.name}</span>
                 </span>
-                <span className={`mt-2 text-[12px] leading-snug ${edge ? "text-side-ink-2" : "text-ink-2"}`}>{s.detail}</span>
+                <span className={`mt-2 text-[12px] leading-snug ${edge ? "text-side-ink-2" : "text-ink-2"}`}><T>{s.detail}</T></span>
                 <span className="mt-auto pt-3 text-[12.5px] tabular">
-                  {s.rows != null ? <><b className="font-semibold">{n(s.rows)}</b> <span className="text-ink-3">{s.unit}</span></> : <span className={edge ? "text-side-ink-2" : "text-ink-3"}>{s.unit}</span>}
+                  {s.rows != null ? <><b className="font-semibold">{n(s.rows)}</b> <span className="text-ink-3"><T>{s.unit}</T></span></> : <span className={edge ? "text-side-ink-2" : "text-ink-3"}>{s.unit && <T>{s.unit}</T>}</span>}
                 </span>
                 {i < stages.length - 1 && (
                   <ArrowRight size={15} className="absolute -right-[14px] top-1/2 z-10 hidden -translate-y-1/2 text-amber xl:block" aria-hidden />
@@ -103,7 +103,7 @@ async function WarehousePage() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>The constellation</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          Five fact tables of three kinds (transaction, periodic snapshot, accumulating snapshot) share ten conformed dimensions.
+          <T>Five fact tables of three kinds (transaction, periodic snapshot, accumulating snapshot) share ten conformed dimensions.</T>
         </p>
         <Constellation rels={w.rels} measures={w.measures} />
         <SqlButton doc={{ title: "The constellation", concepts: ["constellation", "periodicSnapshot", "accumulating", "transaction", "catalog"], queries: [...rel, { label: "The measure catalogue (additivity of every measure)", sql: SQL.measures }] }} />
@@ -112,8 +112,7 @@ async function WarehousePage() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>Hierarchies, checked</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          Each dimension declares its levels in <span className="font-mono"><T>dw.dim_hierarchy</T></span>. A roll-up is only safe if every member of a level has exactly
-          one parent; <span className="font-mono"><T>dw.check_hierarchies()</T></span> tests that on the live data.
+          <T v={{ h: <span className="font-mono">dw.dim_hierarchy</span>, c: <span className="font-mono">dw.check_hierarchies()</span> }}>{"Each dimension declares its levels in {h}. A roll-up is only safe if every member of a level has exactly one parent; {c} tests that on the live data."}</T>
         </p>
         <Hierarchies levels={w.hierarchies} />
         <SqlButton doc={{
@@ -134,8 +133,7 @@ async function WarehousePage() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>Dirty data, cleaned or refused</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          The sources were generated with the mistakes real systems make. Some are fixed on the way in: {n(w.commaAmounts)} payment amounts written with a
-          decimal comma and {n(w.messyCities)} city names with stray spaces or capitals. The rest are refused.
+          <T v={{ a: n(w.commaAmounts), b: n(w.messyCities) }}>{"The sources were generated with the mistakes real systems make. Some are fixed on the way in: {a} payment amounts written with a decimal comma and {b} city names with stray spaces or capitals. The rest are refused."}</T>
         </p>
         <DataQuality spellings={w.spellings} rejects={w.rejects} read={viewingRead} names={w.names} />
         <SqlButton doc={{ title: "Dirty data, cleaned or refused", concepts: ["dataQuality", "etl"], queries: [{ label: "1 · How the CRM spells countries, and the code the ETL resolved", sql: SQL.spellings }, { label: "2 · Quirks fixed on the way in", sql: SQL.quirks }, { label: "3 · Rejected rows by reason", sql: SQL.rejects }, { label: "4 · Country names", sql: SQL.countryNames }] }} />
@@ -169,13 +167,13 @@ ${x.b.sql}` },
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-[12.5px]">
                 <thead className="text-left text-[11.5px] text-ink-3">
-                  <tr><th className="pb-2 font-normal">View</th><th className="pb-2 font-normal">Grain</th><th className="pb-2 text-right font-normal">Rows</th><th className="pb-2 text-right font-normal">Size</th></tr>
+                  <tr><th className="pb-2 font-normal"><T>View</T></th><th className="pb-2 font-normal"><T>Grain</T></th><th className="pb-2 text-right font-normal"><T>Rows</T></th><th className="pb-2 text-right font-normal">Size</th></tr>
                 </thead>
                 <tbody className="tabular">
                   {marts.map((m) => (
                     <tr key={m.name} className="border-t border-line align-top">
                       <td className="py-1.5 pr-2 font-mono text-[11.5px]">{m.name}</td>
-                      <td className="py-1.5 pr-2 text-ink-2">{MV_SOURCE[m.name] ?? ""}</td>
+                      <td className="py-1.5 pr-2 text-ink-2">{MV_SOURCE[m.name] ? <T>{MV_SOURCE[m.name]}</T> : ""}</td>
                       <td className="py-1.5 text-right">{n(m.rows)}</td>
                       <td className="py-1.5 pl-2 text-right text-ink-2">{size(m.bytes)}</td>
                     </tr>
@@ -183,29 +181,28 @@ ${x.b.sql}` },
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-[11.5px] text-ink-3">Refreshed with <span className="font-mono"><T>REFRESH MATERIALIZED VIEW CONCURRENTLY</T></span> after every load, so pages never see an empty view.</p>
+            <p className="mt-2 text-[11.5px] text-ink-3"><T v={{ r: <span className="font-mono">REFRESH MATERIALIZED VIEW CONCURRENTLY</span> }}>{"Refreshed with {r} after every load, so pages never see an empty view."}</T></p>
           </div>
 
           <div className="min-w-0">
             <h3 className="text-[14px] font-medium"><T>Indexes</T></h3>
             <p className="mt-1 text-[12.5px] text-ink-2">
-              BRIN on date keys (rows arrive in date order, so a few kB summarise millions of rows), B-tree on join keys, and partial indexes on the rare rows
-              people look for. PostgreSQL has no stored bitmap index; it combines these into bitmap scans at query time.
+              <T>{"BRIN on date keys (rows arrive in date order, so a few kB summarise millions of rows), B-tree on join keys, and partial indexes on the rare rows people look for. PostgreSQL has no stored bitmap index; it combines these into bitmap scans at query time."}</T>
             </p>
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-[12.5px]">
                 <thead className="text-left text-[11.5px] text-ink-3">
-                  <tr><th className="pb-2 font-normal">Index</th><th className="pb-2 font-normal">Kind</th><th className="pb-2 text-right font-normal">Size</th></tr>
+                  <tr><th className="pb-2 font-normal"><T>Index</T></th><th className="pb-2 font-normal"><T>Kind</T></th><th className="pb-2 text-right font-normal">Size</th></tr>
                 </thead>
                 <tbody className="tabular">
                   {dwIndexes.filter((i) => i.name.startsWith("ix_")).map((i) => (
                     <tr key={i.name} className="border-t border-line align-top" title={i.def}>
                       <td className="py-1.5 pr-2">
                         <div className="font-mono text-[11.5px]">{i.name}</div>
-                        <div className="text-[11px] text-ink-3">on {i.table}</div>
+                        <div className="text-[11px] text-ink-3"><T v={{ t: i.table }}>{"on {t}"}</T></div>
                       </td>
                       <td className="py-1.5 pr-2 text-ink-2">
-                        {i.method === "brin" ? <span className="text-amber"><T>BRIN</T></span> : "B-tree"}{i.partial ? " · partial" : ""}
+                        {i.method === "brin" ? <span className="text-amber"><T>BRIN</T></span> : "B-tree"}{i.partial ? <> · <T>partial</T></> : ""}
                       </td>
                       <td className="py-1.5 text-right">{size(i.bytes)}</td>
                     </tr>
@@ -214,8 +211,7 @@ ${x.b.sql}` },
               </table>
             </div>
             <p className="mt-2 text-[11.5px] text-ink-3">
-              Plus {dwIndexes.filter((i) => i.name.endsWith("_pkey")).length} primary keys and {dwIndexes.filter((i) => !i.name.startsWith("ix_") && !i.name.endsWith("_pkey")).length} unique
-              keys on natural keys, created by their constraints. Hover a row for its definition.
+              <T v={{ p: dwIndexes.filter((i) => i.name.endsWith("_pkey")).length, u: dwIndexes.filter((i) => !i.name.startsWith("ix_") && !i.name.endsWith("_pkey")).length }}>{"Plus {p} primary keys and {u} unique keys on natural keys, created by their constraints. Hover a row for its definition."}</T>
             </p>
           </div>
         </div>
@@ -225,26 +221,25 @@ ${x.b.sql}` },
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold"><T>The measure catalogue</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          <span className="font-mono"><T>dw.measure_catalog</T></span> says how every measure may be added up. The chatbot and the MCP server read it and refuse a
-          wrong aggregation, such as adding up subscribers across days.
+          <T v={{ m: <span className="font-mono">dw.measure_catalog</span> }}>{"{m} says how every measure may be added up. The chatbot and the MCP server read it and refuse a wrong aggregation, such as adding up subscribers across days."}</T>
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-[12.5px]">
             <thead className="text-left text-[11.5px] text-ink-3">
               <tr>
-                <th className="pb-2 font-normal">Measure</th><th className="pb-2 font-normal">Fact</th><th className="pb-2 font-normal">Additivity</th>
-                <th className="pb-2 font-normal">Never add over</th><th className="pb-2 font-normal">Aggregate with</th>
+                <th className="pb-2 font-normal"><T>Measure</T></th><th className="pb-2 font-normal"><T>Fact</T></th><th className="pb-2 font-normal"><T>Additivity</T></th>
+                <th className="pb-2 font-normal"><T>Never add over</T></th><th className="pb-2 font-normal"><T>Aggregate with</T></th>
               </tr>
             </thead>
             <tbody>
               {w.measures.map((m) => (
                 <tr key={m.fact + m.measure} className="border-t border-line align-top">
-                  <td className="py-1.5 pr-3"><span className="font-mono">{m.measure}</span><div className="text-[11px] text-ink-3">{m.description}</div></td>
+                  <td className="py-1.5 pr-3"><span className="font-mono">{m.measure}</span><div className="text-[11px] text-ink-3"><T>{m.description}</T></div></td>
                   <td className="py-1.5 pr-3 font-mono text-[11.5px] text-ink-2">{m.fact}</td>
                   <td className="py-1.5 pr-3">
                     <span className="flex items-center gap-1.5 whitespace-nowrap">
                       <span className="h-2 w-2 rounded-full" style={{ background: m.additivity === "additive" ? "var(--series-3)" : m.additivity === "semi-additive" ? "var(--series-1)" : "var(--series-5)" }} />
-                      {m.additivity}
+                      <T>{m.additivity}</T>
                     </span>
                   </td>
                   <td className="py-1.5 pr-3 text-ink-2">{m.notOver?.join(", ") ?? "–"}</td>
@@ -288,8 +283,8 @@ function Hierarchies({ levels }: { levels: HierarchyLevel[] }) {
         {bad.length === 0 ? <Check size={15} className="mt-0.5 shrink-0 text-good" /> : <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warning" />}
         <span>
           {bad.length === 0
-            ? "Every level determines its parent: all the roll-ups on the other pages are safe."
-            : <>{bad.map((l) => `${l.violations} ${l.name} value${l.violations > 1 ? "s" : ""} of ${l.dimension} belong${l.violations > 1 ? "" : "s"} to more than one ${l.parent}`).join("; ")}. That step is not a strict hierarchy, so no page rolls {bad.map((l) => l.name).join(", ")} up to {bad.map((l) => l.parent).join(", ")}. Every other level is safe.</>}
+            ? <T>Every level determines its parent: all the roll-ups on the other pages are safe.</T>
+            : <>{bad.map((l, k) => <span key={l.dimension + l.name}>{k > 0 && "; "}<T v={{ n: l.violations, l: l.name, d: l.dimension, p: l.parent }}>{l.violations > 1 ? "{n} {l} values of {d} belong to more than one {p}" : "{n} {l} value of {d} belongs to more than one {p}"}</T></span>)}. <T v={{ l: bad.map((l) => l.name).join(", "), p: bad.map((l) => l.parent).join(", ") }}>{"That step is not a strict hierarchy, so no page rolls {l} up to {p}. Every other level is safe."}</T></>}
         </span>
       </p>
     </div>

@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { tr } from "@/lib/i18n/runtime";
 import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CountryInfo, PayMonth, ReasonRow } from "@/lib/finance";
@@ -61,16 +63,16 @@ export function PaymentExplorer({ months, reasons, countries }: { months: PayMon
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-[13px] text-ink-2">
-            Country
+            <T>Country</T>
             <select value={code} onChange={(e) => setCode(e.target.value)} className="rounded-md border border-line bg-bg px-2 py-1.5 text-[13px] text-ink">
               {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </select>
           </label>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
-            {used.map((m) => <span key={m.key} className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded" style={{ background: m.color }} /> {m.label}</span>)}
+            {used.map((m) => <span key={m.key} className="flex items-center gap-1.5"><span className="h-[2px] w-4 rounded" style={{ background: m.color }} /> {tr(m.label)}</span>)}
           </div>
         </div>
-        <p className="mt-2 text-[12.5px] text-ink-2">Share of payment attempts that failed, per month and payment method, in {name[code]}.</p>
+        <p className="mt-2 text-[12.5px] text-ink-2"><T v={{ c: name[code] }}>{"Share of payment attempts that failed, per month and payment method, in {c}."}</T></p>
         <div className="mt-3 h-[280px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -86,9 +88,9 @@ export function PaymentExplorer({ months, reasons, countries }: { months: PayMon
                       <div className="mb-1 text-ink-2">{mLong(String(r.m))} · {name[code]}</div>
                       {used.map((m) => (
                         <div key={m.key} className="flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full" style={{ background: m.color }} /> {m.label}
+                          <span className="h-2 w-2 rounded-full" style={{ background: m.color }} /> {tr(m.label)}
                           <b className="ml-auto pl-4 font-medium tabular">{r[m.key] == null ? "–" : `${(Number(r[m.key]) * 100).toFixed(1)}%`}</b>
-                          <span className="w-16 text-right tabular text-ink-3">{Number(r[m.key + "_n"] ?? 0)} tries</span>
+                          <span className="w-16 text-right tabular text-ink-3">{tr("{n} tries", { n: Number(r[m.key + "_n"] ?? 0) })}</span>
                         </div>
                       ))}
                     </div>
@@ -102,15 +104,15 @@ export function PaymentExplorer({ months, reasons, countries }: { months: PayMon
           </ResponsiveContainer>
         </div>
 
-        <h3 className="mt-6 text-[14px] font-medium">Worst country and method, last 3 months</h3>
+        <h3 className="mt-6 text-[14px] font-medium"><T>Worst country and method, last 3 months</T></h3>
         <ul className="mt-2 space-y-1.5 text-[13px]">
           {worst.map((w) => (
             <li key={w.code + w.method}>
               <button onClick={() => setCode(w.code)} className="flex w-full items-center gap-3 text-left hover:text-amber">
                 <span className="w-24 truncate sm:w-32">{name[w.code]}</span>
-                <span className="w-24 truncate text-ink-2 sm:w-28">{METHODS.find((m) => m.key === w.method)?.label}</span>
-                <span className={`whitespace-nowrap tabular ${w.rate >= 0.15 ? "text-critical" : "text-ink"}`}>{(w.rate * 100).toFixed(1)}%<span className="hidden sm:inline"> failed</span></span>
-                <span className="ml-auto whitespace-nowrap tabular text-ink-3">{w.attempts.toLocaleString("en-US")} tries</span>
+                <span className="w-24 truncate text-ink-2 sm:w-28">{tr(METHODS.find((m) => m.key === w.method)?.label ?? w.method)}</span>
+                <span className={`whitespace-nowrap tabular ${w.rate >= 0.15 ? "text-critical" : "text-ink"}`}>{(w.rate * 100).toFixed(1)}%<span className="hidden sm:inline"> {tr("failed")}</span></span>
+                <span className="ml-auto whitespace-nowrap tabular text-ink-3">{tr("{n} tries", { n: w.attempts.toLocaleString("en-US") })}</span>
               </button>
             </li>
           ))}
@@ -118,22 +120,22 @@ export function PaymentExplorer({ months, reasons, countries }: { months: PayMon
       </div>
 
       <div>
-        <h3 className="text-[14px] font-medium">Why payments fail, last 12 months</h3>
+        <h3 className="text-[14px] font-medium"><T>Why payments fail, last 12 months</T></h3>
         <p className="mt-1 text-[12.5px] text-ink-2">
-          Value of failed attempts, all countries: <b className="font-medium text-ink">{usd(totalR)}</b>. Some are retried and recovered; the rest become involuntary churn.
+          <T v={{ a: <b className="font-medium text-ink">{usd(totalR)}</b> }}>{"Value of failed attempts, all countries: {a}. Some are retried and recovered; the rest become involuntary churn."}</T>
         </p>
         <ul className="mt-4 space-y-3">
           {byReason.map((r) => (
             <li key={r.reason} className="text-[12.5px]">
               <div className="flex justify-between gap-2">
-                <span>{REASON[r.reason] ?? r.reason}</span>
+                <span>{tr(REASON[r.reason] ?? r.reason)}</span>
                 <span className="tabular text-ink-2"><span className="text-ink">{usd(r.usd)}</span> · {r.failed.toLocaleString("en-US")}</span>
               </div>
               <div className="mt-1 h-[8px] rounded-r-[4px]" style={{ width: `${(r.usd / maxR) * 100}%`, background: r.reason === "carrier_timeout" ? "var(--series-3)" : "var(--ink-3)" }} />
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-[11.5px] text-ink-3">Carrier timeouts are highlighted in the mobile-carrier colour.</p>
+        <p className="mt-3 text-[11.5px] text-ink-3"><T>Carrier timeouts are highlighted in the mobile-carrier colour.</T></p>
       </div>
     </div>
   );

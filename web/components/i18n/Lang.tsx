@@ -1,8 +1,7 @@
 "use client";
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Languages } from "lucide-react";
-import { AR } from "@/lib/i18n/ar";
-import { FR } from "@/lib/i18n/fr";
+import { DICT, LOCALE, setCurrentLang, type Lang } from "@/lib/i18n/runtime";
 
 /**
  * Three languages without a reload. The English sentence is the key: <T>Hours watched</T> looks the sentence up in the
@@ -10,19 +9,19 @@ import { FR } from "@/lib/i18n/fr";
  * Placeholders like {n} are filled from `v`, and may be styled elements. Arabic switches the page to right-to-left.
  */
 
-export type Lang = "en" | "fr" | "ar";
+export type { Lang };
+export { LOCALE };
 export const LANGS: { id: Lang; label: string; short: string }[] = [
   { id: "en", label: "English", short: "EN" },
   { id: "fr", label: "Français", short: "FR" },
   { id: "ar", label: "العربية", short: "ع" },
 ];
-const DICT: Record<Lang, Record<string, string>> = { en: {}, fr: FR, ar: AR };
-export const LOCALE: Record<Lang, string> = { en: "en-GB", fr: "fr-FR", ar: "ar-u-nu-latn" };
 
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "en", setLang: () => {} });
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
+  setCurrentLang(lang); // before the children render, so tr() and loc() in charts see the same language
   useEffect(() => {
     const saved = localStorage.getItem("sahra-lang") as Lang | null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved choice is only readable in the browser

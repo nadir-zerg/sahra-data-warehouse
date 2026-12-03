@@ -47,7 +47,7 @@ async function Overview() {
         <div>
           <div className="flex items-center gap-2.5 text-[13px] text-ink-2">
             <Moon hijriDay={hijriDay} size={22} />
-            <span><D date={asOf.date} opts={{ weekday: "long", day: "numeric", month: "long", year: "numeric" }} /> <span className="text-ink-3">·</span> {asOf.hijri}</span>
+            <span><D date={asOf.date} opts={{ weekday: "long", day: "numeric", month: "long", year: "numeric" }} /> <span className="text-ink-3">·</span> <Hijri s={asOf.hijri} /></span>
           </div>
           <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[38px]"><T>Dashboard</T></h1>
           <p className="mt-2 max-w-xl text-[14.5px] leading-relaxed text-ink-2">
@@ -111,7 +111,7 @@ async function Overview() {
             ))}
           </ul>
           <Link href="/finance" className="mt-5 rounded-xl border border-ink/15 bg-white/50 py-2 text-center text-[13px] font-medium hover:bg-white">
-            View finance
+            <T>View finance</T>
           </Link>
           <SqlButton doc={{
             title: "Plan mix",
@@ -125,7 +125,7 @@ async function Overview() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-[14.5px] font-semibold"><T>Where the money comes from</T></h2>
-              <p className="mt-0.5 text-[12px] text-ink-3"><T v={{ m: monthName(countries.month), t: `$${(revTotal / 1000).toFixed(1)}k` }}>{"Revenue collected in {m} · {t} in total"}</T></p>
+              <p className="mt-0.5 text-[12px] text-ink-3"><T v={{ m: <D date={countries.month} opts={{ month: "long", year: "numeric" }} />, t: `$${(revTotal / 1000).toFixed(1)}k` }}>{"Revenue collected in {m} · {t} in total"}</T></p>
             </div>
             <Link href="/map" className="flex items-center gap-1 text-[12.5px] font-medium text-amber hover:underline">
               3D map <ArrowUpRight size={14} />
@@ -221,7 +221,7 @@ function delta(x: number, upIsGood: boolean) {
   const good = (x > 0) === upIsGood;
   return (
     <span className={`font-medium tabular ${Math.abs(x) < 0.0005 ? "text-ink-2" : good ? "text-good" : "text-critical"}`}>
-      {x >= 0 ? "+" : "−"}{Math.abs(x * 100).toFixed(1)} pts
+      {x >= 0 ? "+" : "−"}{Math.abs(x * 100).toFixed(1)} <T>pts</T>
     </span>
   );
 }
@@ -237,7 +237,7 @@ function HealthPill({ k, dark = false, ring, ringLabel, title, body, href }: { k
         <p className={`mt-0.5 text-[12.5px] ${dark ? "text-side-ink-2" : "text-ink-2"}`}>
           <T>{body}</T> ·{" "}
           <span className={good === null ? "" : good ? (dark ? "text-accent" : "text-good") : dark ? "text-[#ff9b7a]" : "text-critical"}>
-            {k.deltaText} <T>{good === null ? "flat" : good ? "better" : "worse"}</T>
+            <Pts s={k.deltaText} /> <T>{good === null ? "flat" : good ? "better" : "worse"}</T>
           </span>
         </p>
       </Link>
@@ -277,7 +277,7 @@ function KpiTile({ k, i, hero }: { k: Kpi; i: number; hero: boolean }) {
         <span className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 font-medium tabular ${
           hero ? "bg-white/20 text-white" : good === null ? "bg-ink/5 text-ink-2" : good ? "bg-accent-soft text-good" : "bg-[#ffe4da] text-critical"}`}>
           <Arrow size={13} strokeWidth={2.4} aria-hidden />
-          {k.deltaText}
+          <Pts s={k.deltaText} />
         </span>
         <span className={hero ? "text-white/75" : "text-ink-3"}><T>vs prior 30 days</T></span>
       </div>
@@ -309,20 +309,27 @@ function StoryCard({ s, i }: { s: Story; i: number }) {
         <span className="flex items-center gap-1 font-medium" style={{ color: t.color }}>
           <Icon size={14} strokeWidth={2} aria-hidden /> <T>{t.label}</T>
         </span>
-        <span className="text-ink-3">· {s.kicker}</span>
+        <span className="text-ink-3">· <T>{s.kicker}</T>{s.date && <> · <D date={s.date} opts={{ day: "numeric", month: "short", year: "numeric" }} /></>}</span>
       </div>
-      <h3 className="mt-3 text-[17px] font-medium leading-snug">{s.title}</h3>
+      <h3 className="mt-3 text-[17px] font-medium leading-snug"><T v={s.v}>{s.title}</T></h3>
       <div className="mt-4 flex items-baseline gap-2">
         <span className="text-[32px] font-medium leading-none tracking-[-0.01em] tabular">{s.figure}</span>
-        <span className="text-[12.5px] text-ink-2">{s.figureLabel}</span>
+        <span className="text-[12.5px] text-ink-2"><T v={s.v}>{s.figureLabel}</T></span>
       </div>
-      <p className="mt-3 text-[13.5px] leading-relaxed text-ink-2">{s.body}</p>
+      <p className="mt-3 text-[13.5px] leading-relaxed text-ink-2"><T v={s.v}>{s.body}</T></p>
       <Link href={s.href} className="mt-auto flex w-fit items-center gap-1 pt-4 text-[13px] text-amber hover:underline">
-        See the evidence <ArrowRight size={14} />
+        <T>See the evidence</T> <ArrowRight size={14} className="rtl:rotate-180" />
       </Link>
-      <SqlButton doc={{ title: s.title, ...STORY_SQL[s.id] }} />
+      <SqlButton doc={{ title: s.title.replace(/\{(\w+)\}/g, (_, k) => String(s.v[k] ?? "")), ...STORY_SQL[s.id] }} />
     </div>
   );
+}
+
+/** "20 Jumada al-Akhirah 1448" from dim_date, with the month name in the reader's language */
+function Hijri({ s }: { s: string }) {
+  const parts = s.split(" ");
+  const day = parts[0], year = parts[parts.length - 1], month = parts.slice(1, -1).join(" ");
+  return <>{day} <T>{month}</T> {year}</>;
 }
 
 function monthName(ym: string) {
@@ -330,3 +337,8 @@ function monthName(ym: string) {
 }
 
 export default withWarehouse(Overview);
+
+/** "+0.02 pts" with the unit in the reader's language */
+function Pts({ s }: { s: string }) {
+  return s.endsWith(" pts") ? <>{s.slice(0, -4)} <T>pts</T></> : <>{s}</>;
+}

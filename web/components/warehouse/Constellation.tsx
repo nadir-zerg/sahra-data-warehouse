@@ -1,4 +1,6 @@
 "use client";
+import { T } from "@/components/i18n/Lang";
+import { tr } from "@/lib/i18n/runtime";
 import { useState } from "react";
 import type { Measure, Rel } from "@/lib/warehouse";
 import { useWidth } from "@/components/useWidth";
@@ -58,8 +60,8 @@ export function Constellation({ rels, measures }: { rels: Rel[]; measures: Measu
             {FACTS.map((f) => (
               <div key={f.id} className={`rounded-lg border p-3 ${sel === f.id ? "border-[var(--series-1)] bg-surface-2" : "border-line"}`}>
                 <button onClick={() => setSel(f.id)} className="w-full text-left">
-                  <div className="font-mono text-[12.5px] text-ink">{f.label}</div>
-                  <div className="text-[11.5px] text-ink-3">{f.type} · {n(rel[f.id]?.rows ?? 0)} rows</div>
+                  <div className="font-mono text-[12.5px] text-ink">{tr(f.label)}</div>
+                  <div className="text-[11.5px] text-ink-3">{tr(f.type)} · {tr("{n} rows", { n: n(rel[f.id]?.rows ?? 0) })}</div>
                 </button>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {f.dims.map((d) => (
@@ -95,37 +97,37 @@ export function Constellation({ rels, measures }: { rels: Rel[]; measures: Measu
               <g key={f.id} onClick={() => setSel(f.id)} className="cursor-pointer" opacity={on(f.id) ? 1 : 0.5}>
                 <rect x={f.x - 105} y={f.y - 28} width={210} height={56} rx={10}
                   fill="var(--surface)" stroke={sel === f.id ? "var(--series-1)" : "var(--axis)"} strokeWidth={sel === f.id ? 2.5 : 1.5} />
-                <text x={f.x} y={f.y - 4} textAnchor="middle" fontSize={13.5} fill="var(--ink)" fontWeight={500} fontFamily="var(--font-jetbrains)">{f.label}</text>
-                <text x={f.x} y={f.y + 15} textAnchor="middle" fontSize={11.5} fill="var(--ink-3)">{f.type} · {n(rel[f.id]?.rows ?? 0)} rows</text>
+                <text x={f.x} y={f.y - 4} textAnchor="middle" fontSize={13.5} fill="var(--ink)" fontWeight={500} fontFamily="var(--font-jetbrains)">{tr(f.label)}</text>
+                <text x={f.x} y={f.y + 15} textAnchor="middle" fontSize={11.5} fill="var(--ink-3)">{tr(f.type)} · {tr("{n} rows", { n: n(rel[f.id]?.rows ?? 0) })}</text>
               </g>
             ))}
           </svg>
         )}
         <p className="mt-2 text-[12px] text-ink-3">
-          {compact ? "Tap a fact or a dimension." : "Click a fact or a dimension. Big boxes are facts, pills are dimensions; the dashed line is a role-playing date."}
+          {tr(compact ? "Tap a fact or a dimension." : "Click a fact or a dimension. Big boxes are facts, pills are dimensions; the dashed line is a role-playing date.")}
         </p>
       </div>
 
       <div className="min-w-0 rounded-xl bg-bg p-4">
         {fact && (
           <>
-            <div className="font-mono text-[14px]">{fact.label}</div>
-            <div className="mt-1 text-[12.5px] text-ink-2">{fact.type} fact · grain: {fact.grain}</div>
-            <div className="mt-1 text-[12px] text-ink-3">{n(rel[fact.id]?.rows ?? 0)} rows · {mb(rel[fact.id]?.bytes ?? 0)} with indexes{fact.id === "fact_viewing" ? " · 44 monthly partitions" : ""}</div>
-            {fact.roles && <p className="mt-2 text-[12.5px] text-ink-2">{fact.roles}</p>}
-            <h4 className="mt-4 text-[12px] text-ink-3">Measures</h4>
+            <div className="font-mono text-[14px]">{tr(fact.label)}</div>
+            <div className="mt-1 text-[12.5px] text-ink-2">{tr("{t} fact · grain: {g}", { t: tr(fact.type), g: tr(fact.grain) })}</div>
+            <div className="mt-1 text-[12px] text-ink-3">{tr("{n} rows · {s} with indexes", { n: n(rel[fact.id]?.rows ?? 0), s: mb(rel[fact.id]?.bytes ?? 0) })}{fact.id === "fact_viewing" ? ` · ${tr("44 monthly partitions")}` : ""}</div>
+            {fact.roles && <p className="mt-2 text-[12.5px] text-ink-2">{tr(fact.roles)}</p>}
+            <h4 className="mt-4 text-[12px] text-ink-3"><T>Measures</T></h4>
             <ul className="mt-1.5 space-y-1.5">
               {measures.filter((m) => m.fact === fact.id).map((m) => (
                 <li key={m.measure} className="flex items-start gap-2 text-[12.5px]">
                   <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: ADD[m.additivity]?.color }} />
                   <div className="min-w-0">
-                    <span className="font-mono text-ink">{m.measure}</span> <span className="text-ink-3">· {ADD[m.additivity]?.label ?? m.additivity}</span>
-                    <div className="text-[11.5px] text-ink-3">{m.description}</div>
+                    <span className="font-mono text-ink">{m.measure}</span> <span className="text-ink-3">· {tr(ADD[m.additivity]?.label ?? m.additivity)}</span>
+                    <div className="text-[11.5px] text-ink-3">{tr(m.description)}</div>
                   </div>
                 </li>
               ))}
             </ul>
-            <h4 className="mt-4 text-[12px] text-ink-3">Dimensions ({fact.dims.length})</h4>
+            <h4 className="mt-4 text-[12px] text-ink-3">{tr("Dimensions ({n})", { n: fact.dims.length })}</h4>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {fact.dims.map((d) => (
                 <button key={d} onClick={() => setSel(d)} className="rounded-full border border-line px-2 py-0.5 font-mono text-[11px] text-ink-2 hover:text-ink">{d}</button>
@@ -135,10 +137,10 @@ export function Constellation({ rels, measures }: { rels: Rel[]; measures: Measu
         )}
         {dim && (
           <>
-            <div className="font-mono text-[14px]">{dim.label}</div>
-            <div className="mt-1 text-[12px] text-ink-3">{n(rel[dim.id]?.rows ?? 0)} rows</div>
+            <div className="font-mono text-[14px]">{tr(dim.label)}</div>
+            <div className="mt-1 text-[12px] text-ink-3">{tr("{n} rows", { n: n(rel[dim.id]?.rows ?? 0) })}</div>
             <p className="mt-3 text-[13px] leading-relaxed text-ink-2">{dim.hierarchy}</p>
-            <h4 className="mt-4 text-[12px] text-ink-3">Used by</h4>
+            <h4 className="mt-4 text-[12px] text-ink-3"><T>Used by</T></h4>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {[...linked].map((f) => (
                 <button key={f} onClick={() => setSel(f)} className="rounded-full border border-line px-2 py-0.5 font-mono text-[11px] text-ink-2 hover:text-ink">{f}</button>
@@ -146,13 +148,13 @@ export function Constellation({ rels, measures }: { rels: Rel[]; measures: Measu
             </div>
             {linked.size > 1 && (
               <p className="mt-3 text-[12.5px] text-ink-2">
-                A <b className="font-medium text-ink">conformed dimension</b>: {linked.size} facts share it, so their numbers can be compared and drilled across on the same rows.
+                <T v={{ c: <b className="font-medium text-ink"><T>conformed dimension</T></b>, n: linked.size }}>{"A {c}: {n} facts share it, so their numbers can be compared and drilled across on the same rows."}</T>
               </p>
             )}
           </>
         )}
         <div className="mt-5 flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-3 text-[11px] text-ink-3">
-          {Object.values(ADD).map((a) => <span key={a.label} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: a.color }} />{a.label}</span>)}
+          {Object.values(ADD).map((a) => <span key={tr(a.label)} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: a.color }} />{tr(a.label)}</span>)}
         </div>
       </div>
     </div>

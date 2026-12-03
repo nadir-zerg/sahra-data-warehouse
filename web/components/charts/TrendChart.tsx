@@ -1,4 +1,5 @@
 "use client";
+import { loc, tr } from "@/lib/i18n/runtime";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TrendPoint } from "@/lib/kpi";
@@ -18,7 +19,7 @@ const RANGES = [
 type MKey = (typeof MEASURES)[number]["key"];
 
 const fmtDay = (d: string) =>
-  new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  new Date(d + "T00:00:00Z").toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan: { from: string; to: string; label: string }[] }) {
   const [m, setM] = useState<MKey>("active");
@@ -40,7 +41,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
               onClick={() => setM(x.key)}
               className={`rounded-md px-3 py-1.5 text-[13px] transition-colors ${m === x.key ? "bg-surface-2 text-ink" : "text-ink-2 hover:text-ink"}`}
             >
-              {x.label}
+              {tr(x.label)}
             </button>
           ))}
         </div>
@@ -53,13 +54,13 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
               onClick={() => setR(x.key)}
               className={`rounded-md px-2.5 py-1.5 font-mono text-[12px] transition-colors ${r === x.key ? "bg-surface-2 text-ink" : "text-ink-2 hover:text-ink"}`}
             >
-              {x.label}
+              {tr(x.label)}
             </button>
           ))}
         </div>
       </div>
       <p className="mb-2 text-[12px] text-ink-3">
-        {measure.note} · <span className="inline-block h-2.5 w-3 translate-y-[1px] rounded-[2px] bg-accent-soft align-baseline" /> Ramadan
+        {tr(measure.note)} · <span className="inline-block h-2.5 w-3 translate-y-[1px] rounded-[2px] bg-accent-soft align-baseline" /> Ramadan
       </p>
       <div className="h-[300px] sm:h-[340px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -79,7 +80,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
                 fill="#FFEFC2" fillOpacity={0.7}
                 stroke="none"
                 ifOverflow="hidden"
-                label={{ value: b.label, position: "insideTop", fill: "var(--ink-2)", fontSize: 11, offset: -14 }}
+                label={{ value: b.label.replace("Ramadan", tr("Ramadan")), position: "insideTop", fill: "var(--ink-2)", fontSize: 11, offset: -14 }}
               />
             ))}
             <XAxis
@@ -88,7 +89,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
               axisLine={{ stroke: "var(--axis)" }}
               minTickGap={48}
               tickFormatter={(d: string) =>
-                new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" })
+                new Date(d + "T00:00:00Z").toLocaleDateString(loc(), { month: "short", year: "2-digit", timeZone: "UTC" })
               }
             />
             <YAxis
@@ -112,7 +113,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
                     </div>
                     <div className="mt-0.5 flex items-center gap-2 text-ink">
                       <span className="h-2 w-2 rounded-full bg-[var(--series-1)]" />
-                      {measure.label}: <b className="tabular font-medium">{measure.fmt(p[measure.key])}</b>
+                      {tr(measure.label)}: <b className="tabular font-medium">{measure.fmt(p[measure.key])}</b>
                     </div>
                   </div>
                 );

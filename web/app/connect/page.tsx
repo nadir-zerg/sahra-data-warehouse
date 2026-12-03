@@ -75,7 +75,7 @@ export default function ConnectPage() {
         <div className="mt-4"><CopyField value={link} big /></div>
         <div className="mt-4"><TestConnection url={local} /></div>
         <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
-          Read-only: no query can change data. The data is fictional, and each address is limited to 60 calls a minute.
+          <T>Read-only: no query can change data. The data is fictional, and each address is limited to 60 calls a minute.</T>
           For clients that prefer a header, use <code className="font-mono">{url}</code> with <code className="font-mono">Authorization: Bearer &lt;key&gt;</code>.
         </p>
       </section>
@@ -97,8 +97,7 @@ export default function ConnectPage() {
             ))}
           </ol>
           <p className="mt-5 rounded-2xl bg-surface-2 p-4 text-[13px] leading-relaxed text-ink-2">
-            No AI runs on Sahra&apos;s side. Your AI does the thinking; the warehouse checks and runs the query. Ask Sahra and the
-            Telegram bot use Gemini on our server instead, with the same guard.
+            <T>{"No AI runs on Sahra's side. Your AI does the thinking; the warehouse checks and runs the query. Ask Sahra and the Telegram bot use Gemini on our server instead, with the same guard."}</T>
           </p>
         </section>
       </div>
