@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug } from "lucide-react";
+import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug, FlaskConical } from "lucide-react";
+import { LangProvider, LangSwitch, useT } from "@/components/i18n/Lang";
 
 const NAV = [
   { href: "/", label: "Overview", short: "Home", icon: LayoutDashboard, group: "Dashboard" },
@@ -11,9 +12,10 @@ const NAV = [
   { href: "/finance", label: "Finance", short: "Finance", icon: Wallet, group: "Dashboard" },
   { href: "/ask", label: "Ask Sahra", short: "Ask", icon: MessageCircleQuestion, group: "AI" },
   { href: "/connect", label: "Connect your AI", short: "Connect", icon: Plug, group: "AI" },
-  { href: "/warehouse", label: "Under the hood", short: "Engine", icon: Database, group: "Warehouse" },
+  { href: "/lab", label: "What-If & Chaos", short: "Lab", icon: FlaskConical, group: "Lab" },
+  { href: "/warehouse", label: "Under the hood", short: "Engine", icon: Database, group: "Lab" },
 ];
-const GROUPS = ["Dashboard", "AI", "Warehouse"];
+const GROUPS = ["Dashboard", "AI", "Lab"];
 
 /** A gentle displacement map: Chromium bends the backdrop behind .liquid-bend chrome like a lens. */
 function LiquidFilter() {
@@ -42,14 +44,19 @@ function PanelLight() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
+  return <LangProvider><Frame>{children}</Frame></LangProvider>;
+}
+
+function Frame({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const path = usePathname();
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:ps-64">
       <LiquidFilter />
 
       {/* desktop sidebar, straight on the emerald frame */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto px-4 py-7 [scrollbar-width:none] lg:flex">
+      <aside className="fixed inset-y-0 start-0 hidden w-64 flex-col overflow-y-auto px-4 py-7 [scrollbar-width:none] lg:flex">
         <Link href="/" className="mb-9 block px-3" aria-label="Sahra home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/sahra-horizontal-reversed.svg" alt="Sahra" className="h-8 w-auto" />
@@ -57,7 +64,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav className="flex flex-col gap-6">
           {GROUPS.map((g) => (
             <div key={g}>
-              <p className="mb-2 px-3 text-[11px] font-medium text-side-ink-2/70">{g}</p>
+              <p className="mb-2 px-3 text-[11px] font-medium text-side-ink-2/70">{t(g)}</p>
               <div className="flex flex-col gap-1">
                 {NAV.filter((n) => n.group === g).map(({ href, label, icon: Icon }) => {
                   const on = active(href);
@@ -73,7 +80,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                       <span className={`grid h-7 w-7 place-items-center rounded-full ${on ? "bg-accent text-frame" : "bg-white/8"}`}>
                         <Icon size={15} strokeWidth={on ? 2.25 : 1.9} />
                       </span>
-                      {label}
+                      {t(label)}
                     </Link>
                   );
                 })}
@@ -81,15 +88,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </nav>
-        <div className="liquid mt-auto rounded-2xl p-4 [@media(max-height:820px)]:hidden">
+        <div className="mt-auto pb-4 ps-3"><LangSwitch /></div>
+        <div className="liquid rounded-2xl p-4 [@media(max-height:820px)]:hidden">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-[18px] font-semibold text-frame">س</span>
             <div>
               <p className="text-[13.5px] font-medium text-white">Seen Chart</p>
-              <p className="text-[11.5px] text-side-ink-2">USTHB · Data warehouse</p>
+              <p className="text-[11.5px] text-side-ink-2">{t("USTHB · Data warehouse")}</p>
             </div>
           </div>
-          <p className="mt-3 text-[11.5px] leading-relaxed text-side-ink-2">PostgreSQL · 5 facts · 10 dimensions · 2.4 M sessions</p>
+          <p className="mt-3 text-[11.5px] leading-relaxed text-side-ink-2">{t("PostgreSQL · 5 facts · 10 dimensions · 2.4 M sessions")}</p>
         </div>
       </aside>
 
@@ -97,11 +105,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="flex items-center justify-between px-5 pb-4 pt-5 lg:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/sahra-horizontal-reversed.svg" alt="Sahra" className="h-7 w-auto" />
-        <span className="glass-chip rounded-full px-3 py-1 text-[11.5px] text-white">Seen Chart · س</span>
+        <LangSwitch />
       </header>
 
       {/* the content panel */}
-      <div className="lg:py-3 lg:pr-3">
+      <div className="lg:py-3 lg:pe-3">
         <div className="panel min-h-[calc(100dvh-5rem)] rounded-t-[28px] lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-[32px]">
           <PanelLight />
           <main className="mx-auto max-w-[1280px] px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-9">{children}</main>
@@ -110,7 +118,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {/* mobile tab bar: a floating liquid-glass pill */}
       <nav className="fixed inset-x-3 bottom-3 z-30 lg:hidden">
-        <div className="liquid liquid-bend grid grid-cols-8 rounded-[26px] bg-frame/70! px-1 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+        <div className="liquid liquid-bend flex overflow-x-auto rounded-[26px] bg-frame/70! px-1 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] [scrollbar-width:none]">
           {NAV.map(({ href, short, icon: Icon }) => {
             const on = active(href);
             return (
@@ -118,12 +126,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={on ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 py-1 text-[9.5px] ${on ? "font-medium text-white" : "text-side-ink-2"}`}
+                className={`flex min-w-[50px] flex-1 flex-col items-center gap-0.5 py-1 text-[9.5px] ${on ? "font-medium text-white" : "text-side-ink-2"}`}
               >
                 <span className={`grid h-7 w-9 place-items-center rounded-full ${on ? "bg-accent text-frame" : ""}`}>
                   <Icon size={17} strokeWidth={on ? 2.25 : 1.75} />
                 </span>
-                {short}
+                {t(short)}
               </Link>
             );
           })}

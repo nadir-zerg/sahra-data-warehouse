@@ -138,7 +138,7 @@ export function MapExplorer({
   );
 
   return (
-    <div ref={box} className="fixed inset-x-0 bottom-0 top-[64px] overflow-hidden rounded-t-[28px] lg:bottom-3 lg:left-64 lg:right-3 lg:top-3 lg:rounded-[32px]">
+    <div ref={box} className="fixed start-0 end-0 bottom-0 top-[64px] overflow-hidden rounded-t-[28px] lg:bottom-3 lg:start-64 lg:end-3 lg:top-3 lg:rounded-[32px]">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#dff7e9_0%,transparent_55%),radial-gradient(ellipse_at_85%_15%,#ffe3d6_0%,transparent_50%),radial-gradient(ellipse_at_50%_45%,#f7fbf9_0%,#e4efe9_80%)]" />
       {geo && view && (
         <DeckMap

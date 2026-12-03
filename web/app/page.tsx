@@ -1,5 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import Link from "next/link";
+import { D, T } from "@/components/i18n/Lang";
 import { ArrowDownRight, ArrowUpRight, ArrowRight, AlertOctagon, AlertTriangle, Eye, Moon as MoonIcon, Info, Plug, Sparkles } from "lucide-react";
 import { getAudienceKpis, SQL as AUD_SQL } from "@/lib/audience";
 import { getMrrByPlan, SQL as FIN_SQL } from "@/lib/finance";
@@ -22,9 +23,6 @@ async function Overview() {
   const yearAgo = rows[rows.length - 366];
   const growth = last.active / yearAgo.active - 1;
   const hijriDay = parseInt(asOf.hijri, 10);
-  const gDate = new Date(asOf.date + "T00:00:00Z").toLocaleDateString("en-GB", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  });
 
   // plan mix at the last month end (a stock: read one month, never add months)
   const lastPlan = plans[plans.length - 1];
@@ -49,20 +47,22 @@ async function Overview() {
         <div>
           <div className="flex items-center gap-2.5 text-[13px] text-ink-2">
             <Moon hijriDay={hijriDay} size={22} />
-            <span>{gDate} <span className="text-ink-3">·</span> {asOf.hijri}</span>
+            <span><D date={asOf.date} opts={{ weekday: "long", day: "numeric", month: "long", year: "numeric" }} /> <span className="text-ink-3">·</span> {asOf.hijri}</span>
           </div>
-          <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[38px]">Dashboard</h1>
+          <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[38px]"><T>Dashboard</T></h1>
           <p className="mt-2 max-w-xl text-[14.5px] leading-relaxed text-ink-2">
-            Sahra ends the night with <span className="font-semibold text-ink tabular">{last.active.toLocaleString("en-US")}</span> subscribers,{" "}
-            <span className={`font-medium ${growth >= 0 ? "text-amber" : "text-critical"}`}>{growth >= 0 ? "up" : "down"} {Math.abs(growth * 100).toFixed(0)}%</span> on a year ago.
+            <T v={{ n: <span className="font-semibold text-ink tabular">{last.active.toLocaleString("en-US")}</span>,
+              g: <span className={`font-medium ${growth >= 0 ? "text-amber" : "text-critical"}`}><T v={{ p: Math.abs(growth * 100).toFixed(0) }}>{growth >= 0 ? "up {p}%" : "down {p}%"}</T></span> }}>
+              {"Sahra ends the night with {n} subscribers, {g} on a year ago."}
+            </T>
           </p>
         </div>
         <div className="flex gap-2">
           <Link href="/connect" className="card lift flex items-center gap-2 rounded-full! px-4 py-2.5 text-[13.5px] font-medium">
-            <Plug size={15} aria-hidden /> Connect your AI
+            <Plug size={15} aria-hidden /> <T>Connect your AI</T>
           </Link>
           <Link href="/ask" className="lift flex items-center gap-2 rounded-full bg-side px-4 py-2.5 text-[13.5px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(6,40,34,0.6)] hover:bg-side-2">
-            <Sparkles size={15} className="text-accent" aria-hidden /> Ask Sahra
+            <Sparkles size={15} className="text-accent" aria-hidden /> <T>Ask Sahra</T>
           </Link>
         </div>
       </header>
@@ -77,14 +77,14 @@ async function Overview() {
       {/* middle row: gauge, plan mix, map */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
         <div className="card rise flex flex-col items-center p-5 text-center xl:col-span-3" style={{ animationDelay: "140ms" }}>
-          <h2 className="text-[14.5px] font-semibold">Completion rate</h2>
-          <p className="mt-0.5 text-[12px] text-ink-3">Sessions watched to the end · 30 days</p>
+          <h2 className="text-[14.5px] font-semibold"><T>Completion rate</T></h2>
+          <p className="mt-0.5 text-[12px] text-ink-3"><T>Sessions watched to the end · 30 days</T></p>
           <div className="mt-4 text-[48px] font-semibold leading-none tracking-[-0.02em] tabular">
             {(aud.completion30 * 100).toFixed(0)}<span className="text-[26px] font-normal text-ink-3">%</span>
           </div>
           <div className="mt-3"><Gauge value={aud.completion30} size={190} /></div>
           <p className="mt-1 text-[12px] text-ink-2">
-            {delta(aud.completion30 - aud.completionPrev, true)} vs the 30 days before
+            {delta(aud.completion30 - aud.completionPrev, true)} <T>vs the 30 days before</T>
           </p>
           <SqlButton doc={{
             title: "Completion rate",
@@ -95,8 +95,8 @@ async function Overview() {
         </div>
 
         <div className="card rise flex flex-col p-5 xl:col-span-3" style={{ animationDelay: "180ms" }}>
-          <h2 className="text-center text-[14.5px] font-semibold">Premium and Standard</h2>
-          <p className="mt-0.5 text-center text-[12px] text-ink-3">Share of subscribers on the two top plans</p>
+          <h2 className="text-center text-[14.5px] font-semibold"><T>Premium and Standard</T></h2>
+          <p className="mt-0.5 text-center text-[12px] text-ink-3"><T>Share of subscribers on the two top plans</T></p>
           <div className="mt-4 text-center text-[48px] font-semibold leading-none tracking-[-0.02em] tabular">
             {(paidUp * 100).toFixed(0)}<span className="text-[26px] font-normal text-ink-3">%</span>
           </div>
@@ -124,8 +124,8 @@ async function Overview() {
         <div className="card rise flex flex-col p-5 md:col-span-2 xl:col-span-6" style={{ animationDelay: "220ms" }}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-[14.5px] font-semibold">Where the money comes from</h2>
-              <p className="mt-0.5 text-[12px] text-ink-3">Revenue collected in {monthName(countries.month)} · ${(revTotal / 1000).toFixed(1)}k in total</p>
+              <h2 className="text-[14.5px] font-semibold"><T>Where the money comes from</T></h2>
+              <p className="mt-0.5 text-[12px] text-ink-3"><T v={{ m: monthName(countries.month), t: `$${(revTotal / 1000).toFixed(1)}k` }}>{"Revenue collected in {m} · {t} in total"}</T></p>
             </div>
             <Link href="/map" className="flex items-center gap-1 text-[12.5px] font-medium text-amber hover:underline">
               3D map <ArrowUpRight size={14} />
@@ -167,16 +167,16 @@ async function Overview() {
         <Link href="/ask" className="glass-vivid rise lift group flex min-h-[220px] flex-col overflow-hidden rounded-[28px] p-6" style={{ animationDelay: "300ms" }}>
           <span aria-hidden className="pointer-events-none absolute -right-6 -top-10 select-none text-[220px] font-semibold leading-none text-white/12">س</span>
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-[14px] font-medium"><Sparkles size={16} aria-hidden /> Ask Sahra</span>
+            <span className="flex items-center gap-2 text-[14px] font-medium"><Sparkles size={16} aria-hidden /> <T>Ask Sahra</T></span>
             <ArrowUpRight size={20} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
           </div>
           <p className="mt-auto max-w-sm text-[26px] font-semibold leading-[1.15] tracking-[-0.01em] sm:text-[30px]">
-            Ask the warehouse anything, in Arabic or English.
+            <T>Ask the warehouse anything, in Arabic or English.</T>
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-[12px]">
-            <span className="glass-chip rounded-full px-3 py-1">2.4 M sessions</span>
-            <span className="glass-chip rounded-full px-3 py-1">22 countries</span>
-            <span className="glass-chip rounded-full px-3 py-1">SQL you can read</span>
+            <span className="glass-chip rounded-full px-3 py-1"><T>2.4 M sessions</T></span>
+            <span className="glass-chip rounded-full px-3 py-1"><T>22 countries</T></span>
+            <span className="glass-chip rounded-full px-3 py-1"><T>SQL you can read</T></span>
           </div>
         </Link>
       </section>
@@ -184,8 +184,8 @@ async function Overview() {
       {/* trend */}
       <section className="card rise p-5 sm:p-6" style={{ animationDelay: "340ms" }}>
         <div className="mb-4">
-          <h2 className="text-[16px] font-semibold">Three years of nights</h2>
-          <p className="mt-1 text-[13px] text-ink-2">Each Ramadan lifts the curve. Watch what happens right after it ends.</p>
+          <h2 className="text-[16px] font-semibold"><T>Three years of nights</T></h2>
+          <p className="mt-1 text-[13px] text-ink-2"><T>Each Ramadan lifts the curve. Watch what happens right after it ends.</T></p>
         </div>
         <TrendChart points={points} ramadan={ramadan} />
         <SqlButton doc={{
@@ -202,8 +202,8 @@ async function Overview() {
       {/* stories */}
       <section>
         <div className="mb-4">
-          <h2 className="text-[16px] font-semibold">What the data is telling us</h2>
-          <p className="mt-1 text-[13px] text-ink-2">Six findings from the warehouse, each one computed live and linked to its evidence.</p>
+          <h2 className="text-[16px] font-semibold"><T>What the data is telling us</T></h2>
+          <p className="mt-1 text-[13px] text-ink-2"><T>Six findings from the warehouse, each one computed live and linked to its evidence.</T></p>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {stories.map((s, i) => (
@@ -233,11 +233,11 @@ function HealthPill({ k, dark = false, ring, ringLabel, title, body, href }: { k
     <div className={`${dark ? "glass-dark" : "card"} rise flex items-center gap-4 rounded-full! py-3 pb-3! pl-3 pr-14 sm:pr-16`}>
       <Ring value={ring} label={ringLabel.replace("%", "")} color={dark ? "var(--hot)" : "var(--accent)"} track={dark ? "rgba(255,255,255,0.14)" : "rgba(11,43,38,0.08)"} text={dark ? "#fff" : "var(--ink)"} />
       <Link href={href} className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold">{title} <span className="font-normal tabular">{k.value}</span></p>
+        <p className="text-[15px] font-semibold"><T>{title}</T> <span className="font-normal tabular">{k.value}</span></p>
         <p className={`mt-0.5 text-[12.5px] ${dark ? "text-side-ink-2" : "text-ink-2"}`}>
-          {body} ·{" "}
+          <T>{body}</T> ·{" "}
           <span className={good === null ? "" : good ? (dark ? "text-accent" : "text-good") : dark ? "text-[#ff9b7a]" : "text-critical"}>
-            {k.deltaText} {good === null ? "flat" : good ? "better" : "worse"}
+            {k.deltaText} <T>{good === null ? "flat" : good ? "better" : "worse"}</T>
           </span>
         </p>
       </Link>
@@ -268,7 +268,7 @@ function KpiTile({ k, i, hero }: { k: Kpi; i: number; hero: boolean }) {
   const barColor = hero ? "#ffffff" : good === false ? "var(--hot)" : "var(--accent)";
   return (
     <div className={`${hero ? "glass-vivid" : "card"} rise lift flex flex-col rounded-[24px] p-5`} style={{ animationDelay: `${i * 45}ms` }}>
-      <div className={`text-[13px] ${hero ? "text-white/85" : "text-ink-2"}`}>{k.label}</div>
+      <div className={`text-[13px] ${hero ? "text-white/85" : "text-ink-2"}`}><T>{k.label}</T></div>
       <div className="mt-2 flex items-end justify-between gap-3">
         <div className="text-[30px] font-semibold leading-none tracking-[-0.02em] tabular">{k.value}</div>
         <MiniBars values={k.spark} color={barColor} muted={hero ? "rgba(255,255,255,0.3)" : undefined} />
@@ -279,9 +279,9 @@ function KpiTile({ k, i, hero }: { k: Kpi; i: number; hero: boolean }) {
           <Arrow size={13} strokeWidth={2.4} aria-hidden />
           {k.deltaText}
         </span>
-        <span className={hero ? "text-white/75" : "text-ink-3"}>vs prior 30 days</span>
+        <span className={hero ? "text-white/75" : "text-ink-3"}><T>vs prior 30 days</T></span>
       </div>
-      <p className={`mt-3 text-[11.5px] leading-snug ${hero ? "text-white/70" : "text-ink-3"}`}>{k.note}</p>
+      <p className={`mt-3 text-[11.5px] leading-snug ${hero ? "text-white/70" : "text-ink-3"}`}><T>{k.note}</T></p>
       <SqlButton tone={hero ? "dark" : "light"} doc={{
         title: k.label,
         concepts: ["mview", KPI_CONCEPTS[k.id]],
@@ -307,7 +307,7 @@ function StoryCard({ s, i }: { s: Story; i: number }) {
     <div className="card rise lift group flex flex-col p-5" style={{ animationDelay: `${120 + i * 40}ms` }}>
       <div className="flex items-center gap-2 text-[12px]">
         <span className="flex items-center gap-1 font-medium" style={{ color: t.color }}>
-          <Icon size={14} strokeWidth={2} aria-hidden /> {t.label}
+          <Icon size={14} strokeWidth={2} aria-hidden /> <T>{t.label}</T>
         </span>
         <span className="text-ink-3">· {s.kicker}</span>
       </div>

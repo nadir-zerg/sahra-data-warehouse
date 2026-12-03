@@ -1,5 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import { Film, Globe2, Sparkles } from "lucide-react";
+import { T } from "@/components/i18n/Lang";
 import { getDaily } from "@/lib/queries";
 import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getAudienceKpis, getClock, getEidWave, getTitles, SQL } from "@/lib/audience";
@@ -24,8 +25,8 @@ async function AudiencePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={`Audience & Content · data to ${asOf}`} icon={Film} title="Audience & Content"
-        lead={<>Ramadan brings <Hi>{lift.toFixed(1)}×</Hi> the watching. Eid takes <Hi bad>{wave.toFixed(1)}×</Hi> the cancellations. When people watch, why they leave, and which titles never earned what they cost.</>}
+      <PageHeader eyebrow={<T v={{ d: asOf }}>{"Audience & Content · data to {d}"}</T>} icon={Film} title="Audience & Content"
+        lead={<T v={{ a: <Hi>{lift.toFixed(1)}×</Hi>, b: <Hi bad>{wave.toFixed(1)}×</Hi> }}>{"Ramadan brings {a} the watching. Eid takes {b} the cancellations. When people watch, why they leave, and which titles never earned what they cost."}</T>}
         actions={[{ href: "/map", label: "Open the map", icon: Globe2 }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
       <section aria-label="Audience numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -47,8 +48,8 @@ async function AudiencePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">The Ramadan clock</h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">Sessions a day by the viewer&apos;s local hour, from the viewing fact and its hour dimension.</p>
+        <h2 className="text-[16px] font-semibold"><T>The Ramadan clock</T></h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Sessions a day by the viewer&apos;s local hour, from the viewing fact and its hour dimension.</T></p>
         <RamadanClock hours={clock.hours} week={clock.week} countries={clock.countries} days={clock.days} />
         <SqlButton doc={{
           title: "The Ramadan clock",
@@ -64,7 +65,7 @@ async function AudiencePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">After Eid, they leave</h2>
+        <h2 className="text-[16px] font-semibold"><T>After Eid, they leave</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           Each year lined up on the first day of Eid al-Fitr, so three Ramadans that fell on different Gregorian dates can be compared day for day.
           People stay for the last episode, then cancel at their next renewal: one wave right after Eid, a second one billing cycle later from those who joined just before Ramadan.
@@ -79,8 +80,8 @@ async function AudiencePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Which titles earn their cost</h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">Every title in the catalogue: what it cost against how long people watched it. Click a point or a row.</p>
+        <h2 className="text-[16px] font-semibold"><T>Which titles earn their cost</T></h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Every title in the catalogue: what it cost against how long people watched it. Click a point or a row.</T></p>
         <ContentValue titles={titles} />
         <SqlButton doc={{
           title: "Which titles earn their cost",

@@ -68,7 +68,7 @@
   --color-warning: var(--warning);
   --color-serious: var(--serious);
   --color-critical: var(--critical-ink);
-  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-sans: var(--font-outfit), var(--font-arabic), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 

@@ -1,5 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import { AlertTriangle, Globe2, Server, Sparkles } from "lucide-react";
+import { T } from "@/components/i18n/Lang";
 import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getIncidents, getOpsKpis, getReleases, getServerHeat, SQL, type Incident } from "@/lib/ops";
 import { SqlButton } from "@/components/SqlButton";
@@ -19,8 +20,8 @@ async function OperationsPage() {
   const kd = (label: string, c: ConceptKey[]) => ({ title: label, concepts: c, queries: [{ label: "All the operations numbers come from this one query", sql: SQL.kpis }] });
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={`Operations · data to ${fmtDay(k.asOf)}`} icon={Server} title="Operations"
-        lead={<>Keeping the lights on, every night, across <Hi>24</Hi> CDN servers. The worst night so far: {worst.city}, {fmtDay(worst.startedAt.slice(0, 10))}, when <Hi bad>{worst.customers.toLocaleString("en-US")}</Hi> customers lost their stream.</>}
+      <PageHeader eyebrow={<T v={{ d: fmtDay(k.asOf) }}>{"Operations · data to {d}"}</T>} icon={Server} title="Operations"
+        lead={<T v={{ s: <Hi>24</Hi>, c: worst.city, d: fmtDay(worst.startedAt.slice(0, 10)), n: <Hi bad>{worst.customers.toLocaleString("en-US")}</Hi> }}>{"Keeping the lights on, every night, across {s} CDN servers. The worst night so far: {c}, {d}, when {n} customers lost their stream."}</T>}
         actions={[{ href: "/map", label: "Servers on the map", icon: Globe2 }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
       <section aria-label="Operations numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -42,7 +43,7 @@ async function OperationsPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Incidents</h2>
+        <h2 className="text-[16px] font-semibold"><T>Incidents</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           Each incident is one row of an accumulating snapshot fact: it gets its detected and resolved dates as it moves on.
         </p>
@@ -59,7 +60,7 @@ async function OperationsPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">CDN heartbeat</h2>
+        <h2 className="text-[16px] font-semibold"><T>CDN heartbeat</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">Share of failed requests per server per day, last {heat.dates.length} days. Hover a cell for the numbers.</p>
         <Heartbeat servers={heat.servers} cells={heat.cells} dates={heat.dates} />
         <SqlButton doc={{
@@ -74,8 +75,8 @@ async function OperationsPage() {
 
       <section className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
         <div className="card p-5 sm:p-6">
-          <h2 className="text-[16px] font-semibold">A release that slowed down every Android TV</h2>
-          <p className="mb-4 mt-1 text-[13px] text-ink-2">Average startup time on smart TVs, per month. Other TVs never moved.</p>
+          <h2 className="text-[16px] font-semibold"><T>A release that slowed down every Android TV</T></h2>
+          <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Average startup time on smart TVs, per month. Other TVs never moved.</T></p>
           <ReleaseChart series={releases.series} />
           <SqlButton doc={{
             title: "A release that slowed down every Android TV",
@@ -84,8 +85,8 @@ async function OperationsPage() {
           }} />
         </div>
         <div className="card p-5 sm:p-6">
-          <h2 className="text-[16px] font-semibold">Android TV app versions</h2>
-          <p className="mb-4 mt-1 text-[13px] text-ink-2">Device dimension × month mart. One version stands out.</p>
+          <h2 className="text-[16px] font-semibold"><T>Android TV app versions</T></h2>
+          <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Device dimension × month mart. One version stands out.</T></p>
           <table className="w-full text-[13px]">
             <thead className="text-left text-[11.5px] text-ink-3">
               <tr><th className="pb-2 font-normal">Version</th><th className="pb-2 font-normal">In use</th><th className="pb-2 text-right font-normal">Startup</th><th className="pb-2 text-right font-normal">p95</th><th className="pb-2 text-right font-normal">Finished</th></tr>
@@ -105,7 +106,7 @@ async function OperationsPage() {
               })}
             </tbody>
           </table>
-          <p className="mt-3 text-[12px] text-ink-3">The warning icon marks a version whose average startup time is above 3 s. p95 is the highest monthly 95th percentile.</p>
+          <p className="mt-3 text-[12px] text-ink-3"><T>The warning icon marks a version whose average startup time is above 3 s. p95 is the highest monthly 95th percentile.</T></p>
           <SqlButton doc={{
             title: "Android TV app versions",
             concepts: ["mview", "slice", "rollup"],
@@ -115,8 +116,8 @@ async function OperationsPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Incident log</h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">Ordered by customers affected.</p>
+        <h2 className="text-[16px] font-semibold"><T>Incident log</T></h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Ordered by customers affected.</T></p>
         <IncidentTable rows={[...incidents].sort((a, b) => b.customers - a.customers || b.startedAt.localeCompare(a.startedAt))} />
         <SqlButton doc={{
           title: "Incident log",
@@ -166,7 +167,7 @@ function IncidentTable({ rows }: { rows: Incident[] }) {
       <label className="mt-2 inline-block cursor-pointer py-2 text-[13px] text-amber hover:underline">
         <input type="checkbox" className="sr-only" />
         <span className="group-has-[:checked]/log:hidden">Show all {rows.length} incidents</span>
-        <span className="hidden group-has-[:checked]/log:inline">Show fewer</span>
+        <span className="hidden group-has-[:checked]/log:inline"><T>Show fewer</T></span>
       </label>
     </div>
   );

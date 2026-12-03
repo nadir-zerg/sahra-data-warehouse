@@ -1,5 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import { ArrowRight, Check, Database, Plug, Sparkles, TriangleAlert } from "lucide-react";
+import { T } from "@/components/i18n/Lang";
 import { Hi, PageHeader, SectionHead, StatTile } from "@/components/layout/Page";
 import type { HierarchyLevel } from "@/lib/warehouse";
 import { getWarehouse, SQL, XRAY } from "@/lib/warehouse";
@@ -65,7 +66,7 @@ async function WarehousePage() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Under the hood · PostgreSQL warehouse" icon={Database} title="Under the hood"
-        lead={<><Hi>{millions(sum(staging))}</Hi> raw rows in, <Hi>{millions(sum(dw))}</Hi> warehouse rows out. How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast.</>}
+        lead={<T v={{ a: <Hi>{millions(sum(staging))}</Hi>, b: <Hi>{millions(sum(dw))}</Hi> }}>{"{a} raw rows in, {b} warehouse rows out. How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast."}</T>}
         actions={[{ href: "/connect", label: "Connect your AI", icon: Plug }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
       <section aria-label="Warehouse numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -100,7 +101,7 @@ async function WarehousePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">The constellation</h2>
+        <h2 className="text-[16px] font-semibold"><T>The constellation</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           Five fact tables of three kinds (transaction, periodic snapshot, accumulating snapshot) share ten conformed dimensions.
         </p>
@@ -109,10 +110,10 @@ async function WarehousePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Hierarchies, checked</h2>
+        <h2 className="text-[16px] font-semibold"><T>Hierarchies, checked</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          Each dimension declares its levels in <span className="font-mono">dw.dim_hierarchy</span>. A roll-up is only safe if every member of a level has exactly
-          one parent; <span className="font-mono">dw.check_hierarchies()</span> tests that on the live data.
+          Each dimension declares its levels in <span className="font-mono"><T>dw.dim_hierarchy</T></span>. A roll-up is only safe if every member of a level has exactly
+          one parent; <span className="font-mono"><T>dw.check_hierarchies()</T></span> tests that on the live data.
         </p>
         <Hierarchies levels={w.hierarchies} />
         <SqlButton doc={{
@@ -124,14 +125,14 @@ async function WarehousePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">The last load</h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">Dimensions first, then facts that look up their surrogate keys, then indexes and views.</p>
+        <h2 className="text-[16px] font-semibold"><T>The last load</T></h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Dimensions first, then facts that look up their surrogate keys, then indexes and views.</T></p>
         <EtlRun runs={w.runs} steps={w.steps} />
         <SqlButton doc={{ title: "The last load", concepts: ["etl"], queries: [{ label: "1 · Every load run", sql: SQL.runs }, { label: "2 · The steps of the last successful run", sql: SQL.steps }] }} />
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Dirty data, cleaned or refused</h2>
+        <h2 className="text-[16px] font-semibold"><T>Dirty data, cleaned or refused</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           The sources were generated with the mistakes real systems make. Some are fixed on the way in: {n(w.commaAmounts)} payment amounts written with a
           decimal comma and {n(w.messyCities)} city names with stray spaces or capitals. The rest are refused.
@@ -141,8 +142,8 @@ async function WarehousePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">X-Ray: why the pages are fast</h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">The same question asked two ways, timed live on the warehouse.</p>
+        <h2 className="text-[16px] font-semibold"><T>X-Ray: why the pages are fast</T></h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>The same question asked two ways, timed live on the warehouse.</T></p>
         <XRay questions={Object.entries(XRAY).map(([key, x]) => ({ key, question: x.question }))} />
         <SqlButton doc={{
           title: "X-Ray: why the pages are fast",
@@ -157,14 +158,14 @@ ${x.b.sql}` },
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Physical design</h2>
+        <h2 className="text-[16px] font-semibold"><T>Physical design</T></h2>
         <div className="mt-4 grid gap-8 xl:grid-cols-2">
           <div className="min-w-0">
-            <h3 className="text-[14px] font-medium">fact_viewing, one partition per month</h3>
-            <p className="mb-3 mt-1 text-[12.5px] text-ink-2">Range partitioning on date_key: a query for one day reads one month, and old months can be archived by detaching them.</p>
+            <h3 className="text-[14px] font-medium"><T>fact_viewing, one partition per month</T></h3>
+            <p className="mb-3 mt-1 text-[12.5px] text-ink-2"><T>Range partitioning on date_key: a query for one day reads one month, and old months can be archived by detaching them.</T></p>
             <Partitions partitions={w.partitions} />
 
-            <h3 className="mt-7 text-[14px] font-medium">Materialized views</h3>
+            <h3 className="mt-7 text-[14px] font-medium"><T>Materialized views</T></h3>
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-[12.5px]">
                 <thead className="text-left text-[11.5px] text-ink-3">
@@ -182,11 +183,11 @@ ${x.b.sql}` },
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-[11.5px] text-ink-3">Refreshed with <span className="font-mono">REFRESH MATERIALIZED VIEW CONCURRENTLY</span> after every load, so pages never see an empty view.</p>
+            <p className="mt-2 text-[11.5px] text-ink-3">Refreshed with <span className="font-mono"><T>REFRESH MATERIALIZED VIEW CONCURRENTLY</T></span> after every load, so pages never see an empty view.</p>
           </div>
 
           <div className="min-w-0">
-            <h3 className="text-[14px] font-medium">Indexes</h3>
+            <h3 className="text-[14px] font-medium"><T>Indexes</T></h3>
             <p className="mt-1 text-[12.5px] text-ink-2">
               BRIN on date keys (rows arrive in date order, so a few kB summarise millions of rows), B-tree on join keys, and partial indexes on the rare rows
               people look for. PostgreSQL has no stored bitmap index; it combines these into bitmap scans at query time.
@@ -204,7 +205,7 @@ ${x.b.sql}` },
                         <div className="text-[11px] text-ink-3">on {i.table}</div>
                       </td>
                       <td className="py-1.5 pr-2 text-ink-2">
-                        {i.method === "brin" ? <span className="text-amber">BRIN</span> : "B-tree"}{i.partial ? " · partial" : ""}
+                        {i.method === "brin" ? <span className="text-amber"><T>BRIN</T></span> : "B-tree"}{i.partial ? " · partial" : ""}
                       </td>
                       <td className="py-1.5 text-right">{size(i.bytes)}</td>
                     </tr>
@@ -222,9 +223,9 @@ ${x.b.sql}` },
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">The measure catalogue</h2>
+        <h2 className="text-[16px] font-semibold"><T>The measure catalogue</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
-          <span className="font-mono">dw.measure_catalog</span> says how every measure may be added up. The chatbot and the MCP server read it and refuse a
+          <span className="font-mono"><T>dw.measure_catalog</T></span> says how every measure may be added up. The chatbot and the MCP server read it and refuse a
           wrong aggregation, such as adding up subscribers across days.
         </p>
         <div className="overflow-x-auto">
@@ -260,7 +261,7 @@ ${x.b.sql}` },
 }
 
 function Hierarchies({ levels }: { levels: HierarchyLevel[] }) {
-  if (!levels.length) return <p className="text-[13px] text-ink-3">The hierarchy metadata is not loaded in this copy of the warehouse yet.</p>;
+  if (!levels.length) return <p className="text-[13px] text-ink-3"><T>The hierarchy metadata is not loaded in this copy of the warehouse yet.</T></p>;
   const groups = new Map<string, HierarchyLevel[]>();
   for (const l of levels) groups.set(`${l.dimension}|${l.hierarchy}`, [...(groups.get(`${l.dimension}|${l.hierarchy}`) ?? []), l]);
   const bad = levels.filter((l) => l.violations > 0);

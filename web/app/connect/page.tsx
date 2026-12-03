@@ -1,5 +1,6 @@
 import { ArrowRight, Check, Plug, Sparkles, X } from "lucide-react";
 import { Hi, PageHeader } from "@/components/layout/Page";
+import { T } from "@/components/i18n/Lang";
 import { ClientGuides, CopyField, TestConnection, type Guide } from "@/components/connect/Connect";
 import { env } from "@/lib/env";
 import { siteUrl } from "@/lib/telegram";
@@ -65,12 +66,12 @@ export default function ConnectPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader eyebrow="Connect your AI · MCP server" icon={Plug} title="Connect your AI"
-        lead={<>Plug Sahra&apos;s warehouse <Hi>into the AI you already use.</Hi> Sahra speaks MCP, the Model Context Protocol: paste one link into Claude, ChatGPT, Cursor or VS Code, and your AI queries the same PostgreSQL warehouse as this dashboard.</>}
+        lead={<T v={{ h: <Hi><T>into the AI you already use.</T></Hi> }}>{"Plug Sahra's warehouse {h} Sahra speaks MCP, the Model Context Protocol: paste one link into Claude, ChatGPT, Cursor or VS Code, and your AI queries the same PostgreSQL warehouse as this dashboard."}</T>}
         actions={[{ href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Your link</h2>
-        <p className="mt-1 text-[13.5px] text-ink-2">Copy it into your AI app. It already carries the access key.</p>
+        <h2 className="text-[16px] font-semibold"><T>Your link</T></h2>
+        <p className="mt-1 text-[13.5px] text-ink-2"><T>Copy it into your AI app. It already carries the access key.</T></p>
         <div className="mt-4"><CopyField value={link} big /></div>
         <div className="mt-4"><TestConnection url={local} /></div>
         <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
@@ -81,12 +82,12 @@ export default function ConnectPage() {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="card p-5 sm:p-6 lg:col-span-3">
-          <h2 className="text-[16px] font-semibold">Set it up in your AI</h2>
+          <h2 className="text-[16px] font-semibold"><T>Set it up in your AI</T></h2>
           <div className="mt-4"><ClientGuides guides={guides(link)} /></div>
         </section>
 
         <section className="card p-5 sm:p-6 lg:col-span-2">
-          <h2 className="text-[16px] font-semibold">How it works</h2>
+          <h2 className="text-[16px] font-semibold"><T>How it works</T></h2>
           <ol className="mt-4 space-y-4">
             {FLOW.map((f, i) => (
               <li key={f.t} className="flex gap-3">
@@ -103,8 +104,8 @@ export default function ConnectPage() {
       </div>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">What your AI can do</h2>
-        <p className="mt-1 text-[13.5px] text-ink-2">Eight read-only tools, plus two ready prompts: morning_briefing and investigate.</p>
+        <h2 className="text-[16px] font-semibold"><T>What your AI can do</T></h2>
+        <p className="mt-1 text-[13.5px] text-ink-2"><T>Eight read-only tools, plus two ready prompts: morning_briefing and investigate.</T></p>
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {TOOLS.map((t) => (
             <li key={t.name} className="rounded-2xl border border-line p-4">
@@ -120,7 +121,7 @@ export default function ConnectPage() {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="card p-5 sm:p-6 lg:col-span-3">
-          <h2 className="text-[16px] font-semibold">Try asking</h2>
+          <h2 className="text-[16px] font-semibold"><T>Try asking</T></h2>
           <ul className="mt-4 space-y-2">
             {QUESTIONS.map((q) => (
               <li key={q} className="flex gap-2.5 text-[14px] leading-relaxed" dir="auto">
@@ -128,11 +129,11 @@ export default function ConnectPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-[13px] text-ink-3">The third one is a trap: subscribers are a stock, so the guard refuses the sum and your AI switches to the month-end value.</p>
+          <p className="mt-4 text-[13px] text-ink-3"><T>The third one is a trap: subscribers are a stock, so the guard refuses the sum and your AI switches to the month-end value.</T></p>
         </section>
 
         <section className="card p-5 sm:p-6 lg:col-span-2">
-          <h2 className="text-[16px] font-semibold">Works with</h2>
+          <h2 className="text-[16px] font-semibold"><T>Works with</T></h2>
           <ul className="mt-4 space-y-2 text-[14px]">
             {["Claude (claude.ai, Desktop, Code)", "ChatGPT (Developer mode)", "Cursor, VS Code, Windsurf", "Gemini CLI"].map((x) => (
               <li key={x} className="flex items-center gap-2"><Check size={16} className="text-good" aria-hidden />{x}</li>

@@ -1,5 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
 import { Globe2, Sparkles, Wallet } from "lucide-react";
+import { T } from "@/components/i18n/Lang";
 import { getDaily } from "@/lib/queries";
 import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getFinanceKpis, getFx, getMrrByPlan, getPayments, SQL } from "@/lib/finance";
@@ -25,8 +26,8 @@ async function FinancePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={`Finance · data to ${asOf}`} icon={Wallet} title="Finance"
-        lead={<><Hi>{usd(k.mrr * 12)}</Hi> a year in run-rate, collected in 22 currencies. Where the revenue comes from, what the exchange rates take away, and the money lost when a payment fails.</>}
+      <PageHeader eyebrow={<T v={{ d: asOf }}>{"Finance · data to {d}"}</T>} icon={Wallet} title="Finance"
+        lead={<T v={{ r: <Hi>{usd(k.mrr * 12)}</Hi> }}>{"{r} a year in run-rate, collected in 22 currencies. Where the revenue comes from, what the exchange rates take away, and the money lost when a payment fails."}</T>}
         actions={[{ href: "/map", label: "Revenue on the map", icon: Globe2 }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
       <section aria-label="Finance numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -48,8 +49,8 @@ async function FinancePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Recurring revenue by plan</h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">Taken on the last day of each month: a stock is never added up across days.</p>
+        <h2 className="text-[16px] font-semibold"><T>Recurring revenue by plan</T></h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>Taken on the last day of each month: a stock is never added up across days.</T></p>
         <MrrByPlan data={plans} />
         <SqlButton doc={{
           title: "Recurring revenue by plan",
@@ -60,7 +61,7 @@ async function FinancePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">What the exchange rates take away</h2>
+        <h2 className="text-[16px] font-semibold"><T>What the exchange rates take away</T></h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           Local-currency revenue converted at the January 2024 rate, next to what was actually reported in dollars.
         </p>
@@ -77,8 +78,8 @@ async function FinancePage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">Payments that fail</h2>
-        <p className="mb-4 mt-1 text-[13px] text-ink-2">A failed renewal is a customer who did not choose to leave.</p>
+        <h2 className="text-[16px] font-semibold"><T>Payments that fail</T></h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2"><T>A failed renewal is a customer who did not choose to leave.</T></p>
         <PaymentExplorer months={pay.months} reasons={pay.reasons} countries={fx.countries} />
         <SqlButton doc={{
           title: "Payments that fail",

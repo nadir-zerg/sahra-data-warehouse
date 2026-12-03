@@ -3,6 +3,10 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, type LucideIcon } from "lucid
 import { SqlButton } from "@/components/SqlButton";
 import type { SqlDoc } from "@/components/concepts";
 import { MiniBars, Ring } from "@/components/overview/Widgets";
+import { T } from "@/components/i18n/Lang";
+
+/** Strings are translated; elements (already translated by the caller) pass through. */
+const tr = (x: React.ReactNode) => (typeof x === "string" ? <T>{x}</T> : x);
 
 /** Shared building blocks of the Liquid Oasis pages: header, stat tile, stat pill, section heading. */
 
@@ -18,17 +22,17 @@ export function delta(cur: number, prev: number, upIsGood: boolean, kind: "pct" 
 }
 
 export function PageHeader({ eyebrow, icon: Icon, title, lead, actions }: {
-  eyebrow: string; icon?: LucideIcon; title: string; lead: React.ReactNode; actions?: { href: string; label: string; icon?: LucideIcon; dark?: boolean }[];
+  eyebrow: React.ReactNode; icon?: LucideIcon; title: string; lead: React.ReactNode; actions?: { href: string; label: string; icon?: LucideIcon; dark?: boolean }[];
 }) {
   return (
     <header className="rise flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-[13px] text-ink-2">
           {Icon && <span className="grid h-6 w-6 place-items-center rounded-full bg-accent-soft text-amber"><Icon size={13} strokeWidth={2.25} aria-hidden /></span>}
-          {eyebrow}
+          {tr(eyebrow)}
         </p>
-        <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[38px]">{title}</h1>
-        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">{lead}</p>
+        <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[38px]"><T>{title}</T></h1>
+        <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">{tr(lead)}</p>
       </div>
       {actions && (
         <div className="flex flex-wrap gap-2">
@@ -37,7 +41,7 @@ export function PageHeader({ eyebrow, icon: Icon, title, lead, actions }: {
               className={dark
                 ? "lift flex items-center gap-2 rounded-full bg-side px-4 py-2.5 text-[13.5px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(6,40,34,0.6)] hover:bg-side-2"
                 : "card lift flex items-center gap-2 rounded-full! px-4 py-2.5 text-[13.5px] font-medium"}>
-              {A && <A size={15} className={dark ? "text-accent" : ""} aria-hidden />} {label}
+              {A && <A size={15} className={dark ? "text-accent" : ""} aria-hidden />} <T>{label}</T>
             </Link>
           ))}
         </div>
@@ -64,12 +68,12 @@ export function DeltaChip({ d, on = "light" }: { d: Delta; on?: "light" | "vivid
 }
 
 export function StatTile({ label, value, d, vs, note, hero = false, bars, doc, i = 0 }: {
-  label: string; value: string; d?: Delta; vs?: string; note?: string; hero?: boolean; bars?: number[]; doc: SqlDoc; i?: number;
+  label: React.ReactNode; value: string; d?: Delta; vs?: string; note?: string; hero?: boolean; bars?: number[]; doc: SqlDoc; i?: number;
 }) {
   const barColor = hero ? "#ffffff" : d?.good === false ? "var(--hot)" : "var(--accent)";
   return (
     <div className={`${hero ? "glass-vivid" : "card"} rise lift flex flex-col rounded-[24px] p-5`} style={{ animationDelay: `${i * 45}ms` }}>
-      <div className={`text-[13px] leading-snug ${hero ? "text-white/85" : "text-ink-2"}`}>{label}</div>
+      <div className={`text-[13px] leading-snug ${hero ? "text-white/85" : "text-ink-2"}`}>{tr(label)}</div>
       <div className="mt-2 flex items-end justify-between gap-3">
         <div className="text-[28px] font-semibold leading-none tracking-[-0.02em] tabular sm:text-[30px]">{value}</div>
         {bars && <MiniBars values={bars} color={barColor} muted={hero ? "rgba(255,255,255,0.3)" : undefined} />}
@@ -77,10 +81,10 @@ export function StatTile({ label, value, d, vs, note, hero = false, bars, doc, i
       {(d || vs) && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12.5px]">
           {d && <DeltaChip d={d} on={hero ? "vivid" : "light"} />}
-          {vs && <span className={hero ? "text-white/75" : "text-ink-3"}>{vs}</span>}
+          {vs && <span className={hero ? "text-white/75" : "text-ink-3"}><T>{vs}</T></span>}
         </div>
       )}
-      {note && <p className={`mt-auto pt-3 text-[11.5px] leading-snug ${hero ? "text-white/70" : "text-ink-3"}`}>{note}</p>}
+      {note && <p className={`mt-auto pt-3 text-[11.5px] leading-snug ${hero ? "text-white/70" : "text-ink-3"}`}><T>{note}</T></p>}
       <SqlButton tone={hero ? "dark" : "light"} doc={doc} />
     </div>
   );
@@ -92,8 +96,8 @@ export function StatPill({ title, value, body, d, ring, figure, dark = false, hr
 }) {
   const inner = (
     <>
-      <p className="text-[15px] font-semibold">{title}{value && <span className="font-normal tabular"> {value}</span>}</p>
-      <p className={`mt-0.5 text-[12.5px] leading-snug ${dark ? "text-side-ink-2" : "text-ink-2"}`}>{body}</p>
+      <p className="text-[15px] font-semibold"><T>{title}</T>{value && <span className="font-normal tabular"> {value}</span>}</p>
+      <p className={`mt-0.5 text-[12.5px] leading-snug ${dark ? "text-side-ink-2" : "text-ink-2"}`}><T>{body}</T></p>
       {d && <div className="mt-1.5"><DeltaChip d={d} on={dark ? "dark" : "light"} /></div>}
     </>
   );
@@ -114,8 +118,8 @@ export function SectionHead({ title, lead, right }: { title: string; lead?: Reac
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-[16px] font-semibold">{title}</h2>
-        {lead && <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">{lead}</p>}
+        <h2 className="text-[16px] font-semibold"><T>{title}</T></h2>
+        {lead && <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">{tr(lead)}</p>}
       </div>
       {right}
     </div>
