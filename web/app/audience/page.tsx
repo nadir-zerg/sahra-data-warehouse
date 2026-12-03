@@ -1,5 +1,7 @@
 import { withWarehouse } from "@/components/NotConnected";
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { Film, Globe2, Sparkles } from "lucide-react";
+import { getDaily } from "@/lib/queries";
+import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getAudienceKpis, getClock, getEidWave, getTitles, SQL } from "@/lib/audience";
 import { SqlButton } from "@/components/SqlButton";
 import type { ConceptKey } from "@/components/concepts";
@@ -10,37 +12,38 @@ import { ContentValue } from "@/components/audience/ContentValue";
 export const metadata = { title: "Audience & Content" };
 
 async function AudiencePage() {
-  const [k, clock, eid, titles] = await Promise.all([getAudienceKpis(), getClock(), getEidWave(), getTitles()]);
+  const [k, clock, eid, titles, daily] = await Promise.all([getAudienceKpis(), getClock(), getEidWave(), getTitles(), getDaily()]);
   const lift = k.ramadanHours / k.beforeHours;
   const wave = k.eidChurn / k.normalChurn;
   const n = (v: number) => Math.round(v).toLocaleString("en-US");
 
-  const tiles: Tile[] = [
-    { label: "Hours watched a day", value: n(k.hours30), cur: k.hours30, prev: k.hoursPrev, vs: "last 30 days vs the 30 before", note: "Sum of minutes · additive", c: ["additive"] },
-    { label: "Viewers a day", value: n(k.viewers30), cur: k.viewers30, prev: k.viewersPrev, vs: "last 30 days vs the 30 before", note: "Distinct count · never add days together", c: ["nonAdditive"] },
-    { label: "Completion rate", value: `${(k.completion30 * 100).toFixed(1)}%`, cur: k.completion30, prev: k.completionPrev, points: true, vs: "last 30 days vs the 30 before", note: "Finished ÷ started, weighted · non-additive", c: ["nonAdditive"] },
-    { label: `Ramadan ${k.ramadanYear} lift`, value: `${lift.toFixed(1)}×`, vs: "hours a day vs the 60 days before", note: "Ratio of two daily averages", c: ["slice"] },
-    { label: "Cancellations after Eid", value: `${wave.toFixed(1)}×`, vs: "12 days from Eid vs an ordinary day", note: "Voluntary cancellations a day", c: ["periodicSnapshot"] },
-    { label: "Arabic content", value: `${(k.arabicShare * 100).toFixed(0)}%`, vs: "of all hours ever watched", note: "Language family of the title", c: ["slice", "additive"] },
-  ];
+  const asOf = new Date(k.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  // hours watched per week, last 8 weeks (additive: a week is the sum of its days)
+  const weeks = Array.from({ length: 8 }, (_, w) => daily.slice(daily.length - (8 - w) * 7, daily.length - (7 - w) * 7).reduce((a, r) => a + r.watchHours, 0));
+  const kd = (label: string, c: ConceptKey[]) => ({ title: label, concepts: ["mview" as ConceptKey, ...c], queries: [{ label: "All the audience numbers come from this one query", sql: SQL.kpis }] });
 
   return (
-    <div className="space-y-8 lg:space-y-10">
-      <header className="rise">
-        <p className="text-[13px] text-ink-2">
-          Audience &amp; Content · data to {new Date(k.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
-        </p>
-        <h1 className="mt-3 max-w-3xl text-[28px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
-          Ramadan brings <span className="font-semibold text-amber">{lift.toFixed(1)}×</span> the watching. Eid takes{" "}
-          <span className="font-semibold text-amber">{wave.toFixed(1)}×</span> the cancellations.
-        </h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">
-          When people watch, why they leave, and which titles never earned what they cost.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <PageHeader eyebrow={`Audience & Content · data to ${asOf}`} icon={Film} title="Audience & Content"
+        lead={<>Ramadan brings <Hi>{lift.toFixed(1)}×</Hi> the watching. Eid takes <Hi bad>{wave.toFixed(1)}×</Hi> the cancellations. When people watch, why they leave, and which titles never earned what they cost.</>}
+        actions={[{ href: "/map", label: "Open the map", icon: Globe2 }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
-      <section aria-label="Audience numbers" className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        {tiles.map((t, i) => <AudTile key={t.label} t={t} i={i} />)}
+      <section aria-label="Audience numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile i={0} hero label="Hours watched a day" value={n(k.hours30)} d={delta(k.hours30, k.hoursPrev, true)} vs="vs the 30 days before"
+          note="Sum of session minutes ÷ 60 · additive" bars={weeks} doc={kd("Hours watched a day", ["additive"])} />
+        <StatTile i={1} label="Viewers a day" value={n(k.viewers30)} d={delta(k.viewers30, k.viewersPrev, true)} vs="vs the 30 days before"
+          note="Distinct count · never add days together" doc={kd("Viewers a day", ["nonAdditive"])} />
+        <StatTile i={2} label="Completion rate" value={`${(k.completion30 * 100).toFixed(1)}%`} d={delta(k.completion30, k.completionPrev, true, "pts", 1)} vs="vs the 30 days before"
+          note="Finished ÷ started, weighted by sessions · non-additive" doc={kd("Completion rate", ["nonAdditive"])} />
+        <StatTile i={3} label="Arabic content" value={`${(k.arabicShare * 100).toFixed(0)}%`} vs="of all hours ever watched"
+          note="Language family of the title" doc={kd("Arabic content", ["slice", "additive"])} />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <StatPill dark figure={`${lift.toFixed(1)}×`} title={`The Ramadan ${k.ramadanYear} lift`}
+          body="Hours watched a day during Ramadan, against the 60 days before it" doc={kd(`Ramadan ${k.ramadanYear} lift`, ["slice"])} />
+        <StatPill figure={`${wave.toFixed(1)}×`} title="Cancellations after Eid"
+          body="Voluntary cancellations a day in the 12 days from Eid, against an ordinary day" doc={kd("Cancellations after Eid", ["periodicSnapshot"])} />
       </section>
 
       <section className="card p-5 sm:p-6">
@@ -86,32 +89,6 @@ async function AudiencePage() {
           note: "cost per hour watched is a ratio: recomputed from license cost and hours, never averaged across titles.",
         }} />
       </section>
-    </div>
-  );
-}
-
-type Tile = { label: string; value: string; vs: string; note: string; cur?: number; prev?: number; points?: boolean; c: ConceptKey[] };
-
-function AudTile({ t, i }: { t: Tile; i: number }) {
-  const has = t.cur != null && t.prev != null;
-  const d = !has ? 0 : t.points ? (t.cur! - t.prev!) * 100 : (t.cur! / t.prev! - 1) * 100;
-  const flat = Math.abs(d) < (t.points ? 0.1 : 1);
-  const good = flat ? null : d > 0;
-  const Arrow = flat ? ArrowRight : d > 0 ? ArrowUpRight : ArrowDownRight;
-  return (
-    <div className="card rise flex flex-col p-4 sm:p-5" style={{ animationDelay: `${i * 35}ms` }}>
-      <div className="text-[12.5px] leading-snug text-ink-2">{t.label}</div>
-      <div className="mt-2 text-[22px] font-medium leading-none tracking-[-0.01em] tabular">{t.value}</div>
-      {has && (
-        <div className={`mt-2 flex flex-wrap items-center gap-1 text-[12px] font-medium tabular ${good === null ? "text-ink-2" : good ? "text-good" : "text-critical"}`}>
-          <Arrow size={13} strokeWidth={2.25} aria-hidden />
-          {d >= 0 ? "+" : "−"}{Math.abs(d).toFixed(1)}{t.points ? " pts" : "%"}
-          <span className="font-normal">{good === null ? "flat" : good ? "better" : "worse"}</span>
-        </div>
-      )}
-      <div className={`text-[11px] text-ink-3 ${has ? "" : "mt-2"}`}>{t.vs}</div>
-      <div className="mt-auto pt-3 text-[11px] leading-snug text-ink-3">{t.note}</div>
-      <SqlButton doc={{ title: t.label, concepts: ["mview", ...t.c], queries: [{ label: "All six audience numbers come from this one query", sql: SQL.kpis }] }} />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { withWarehouse } from "@/components/NotConnected";
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { Globe2, Sparkles, Wallet } from "lucide-react";
+import { getDaily } from "@/lib/queries";
+import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getFinanceKpis, getFx, getMrrByPlan, getPayments, SQL } from "@/lib/finance";
 import { SqlButton } from "@/components/SqlButton";
 import type { ConceptKey } from "@/components/concepts";
@@ -11,32 +13,38 @@ import { usd } from "@/components/finance/fmt";
 export const metadata = { title: "Finance" };
 
 async function FinancePage() {
-  const [k, plans, fx, pay] = await Promise.all([getFinanceKpis(), getMrrByPlan(), getFx(), getPayments()]);
+  const [k, plans, fx, pay, daily] = await Promise.all([getFinanceKpis(), getMrrByPlan(), getFx(), getPayments(), getDaily()]);
   const arpu = k.mrr / k.active;
   const arpuAgo = k.mrrAgo / k.activeAgo;
-  const tiles: Tile[] = [
-    { label: "Monthly recurring revenue", value: usd(k.mrr), cur: k.mrr, prev: k.mrrAgo, upIsGood: true, vs: "vs a year ago", note: "Stock on the last day · semi-additive", c: ["semiAdditive"] },
-    { label: "Revenue · last 12 months", value: usd(k.ttm), cur: k.ttm, prev: k.ttmPrev, upIsGood: true, vs: "vs the 12 before", note: "Successful payments, USD · additive", c: ["additive"] },
-    { label: "Revenue per subscriber", value: `$${arpu.toFixed(2)}`, cur: arpu, prev: arpuAgo, upIsGood: true, vs: "vs a year ago", note: "MRR ÷ subscribers · non-additive", c: ["nonAdditive"] },
-    { label: "Payment success rate", value: `${(k.success30 * 100).toFixed(1)}%`, cur: k.success30, prev: k.successPrev, upIsGood: true, points: true, vs: "vs prior 30 days", note: "Successful ÷ attempted, 30 days", c: ["nonAdditive"] },
-    { label: "Failed payments · 30 days", value: usd(k.failedUsd30), cur: k.failedUsd30, prev: k.failedUsdPrev, upIsGood: false, vs: "vs prior 30 days", note: "Value of failed attempts, USD", c: ["transaction", "star"] },
-    { label: "Involuntary churn share", value: `${(k.invShare90 * 100).toFixed(0)}%`, cur: k.invShare90, prev: k.invSharePrev, upIsGood: false, points: true, vs: "vs prior 90 days", note: "Of all cancellations, lost to failed payment · 90 days", c: ["nonAdditive"] },
-  ];
+  const asOf = new Date(k.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const kd = (label: string, c: ConceptKey[]) => ({ title: label, concepts: c, queries: [{ label: "All the finance numbers come from this one query", sql: SQL.kpis }] });
+  // month-end MRR, last 8 months: summed across plans for one month (allowed), never across months
+  const mrrMonths = plans.slice(-8).map((p) => p.MOBILE + p.BASIC + p.STANDARD + p.PREMIUM);
+  // revenue collected per week, last 8 weeks (additive)
+  const revWeeks = Array.from({ length: 8 }, (_, w) => daily.slice(daily.length - (8 - w) * 7, daily.length - (7 - w) * 7).reduce((a, r) => a + r.revenue, 0));
 
   return (
-    <div className="space-y-8 lg:space-y-10">
-      <header className="rise">
-        <p className="text-[13px] text-ink-2">Finance · data to {new Date(k.asOf + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</p>
-        <h1 className="mt-3 max-w-3xl text-[28px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
-          <span className="font-semibold text-amber">{usd(k.mrr * 12)}</span> a year in run-rate, collected in 22 currencies.
-        </h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">
-          Where the revenue comes from, what the exchange rates take away, and the money that is lost when a payment fails.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <PageHeader eyebrow={`Finance · data to ${asOf}`} icon={Wallet} title="Finance"
+        lead={<><Hi>{usd(k.mrr * 12)}</Hi> a year in run-rate, collected in 22 currencies. Where the revenue comes from, what the exchange rates take away, and the money lost when a payment fails.</>}
+        actions={[{ href: "/map", label: "Revenue on the map", icon: Globe2 }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
-      <section aria-label="Finance numbers" className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        {tiles.map((t, i) => <FinTile key={t.label} t={t} i={i} />)}
+      <section aria-label="Finance numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile i={0} hero label="Monthly recurring revenue" value={usd(k.mrr)} d={delta(k.mrr, k.mrrAgo, true)} vs="vs a year ago"
+          note="Stock on the last day · semi-additive" bars={mrrMonths} doc={kd("Monthly recurring revenue", ["semiAdditive"])} />
+        <StatTile i={1} label="Revenue · last 12 months" value={usd(k.ttm)} d={delta(k.ttm, k.ttmPrev, true)} vs="vs the 12 before"
+          note="Successful payments, USD · additive" bars={revWeeks} doc={kd("Revenue · last 12 months", ["additive"])} />
+        <StatTile i={2} label="Revenue per subscriber" value={`$${arpu.toFixed(2)}`} d={delta(arpu, arpuAgo, true)} vs="vs a year ago"
+          note="MRR ÷ subscribers · non-additive" doc={kd("Revenue per subscriber", ["nonAdditive"])} />
+        <StatTile i={3} label="Payment success rate" value={`${(k.success30 * 100).toFixed(1)}%`} d={delta(k.success30, k.successPrev, true, "pts", 1)} vs="vs prior 30 days"
+          note="Successful ÷ attempted, 30 days" doc={kd("Payment success rate", ["nonAdditive"])} />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <StatPill dark figure={usd(k.failedUsd30)} title="Lost to failed payments · 30 days" d={delta(k.failedUsd30, k.failedUsdPrev, false)}
+          body="Value of the payment attempts that failed, in USD" doc={kd("Failed payments · 30 days", ["transaction", "star"])} />
+        <StatPill ring={{ value: k.invShare90, label: `${(k.invShare90 * 100).toFixed(0)}%` }} title="Involuntary churn share" d={delta(k.invShare90, k.invSharePrev, false, "pts", 1)}
+          body="Of all cancellations in 90 days, the ones lost to a failed payment" doc={kd("Involuntary churn share", ["nonAdditive"])} />
       </section>
 
       <section className="card p-5 sm:p-6">
@@ -82,29 +90,6 @@ async function FinancePage() {
           note: "Picking a country and a method is a dice: two dimensions restricted at once.",
         }} />
       </section>
-    </div>
-  );
-}
-
-type Tile = { label: string; value: string; cur: number; prev: number; upIsGood: boolean; note: string; vs: string; points?: boolean; c: ConceptKey[] };
-
-function FinTile({ t, i }: { t: Tile; i: number }) {
-  const d = t.points ? (t.cur - t.prev) * 100 : t.prev ? (t.cur / t.prev - 1) * 100 : 0;
-  const flat = Math.abs(d) < (t.points ? 0.1 : 1);
-  const good = flat ? null : d > 0 === t.upIsGood;
-  const Arrow = flat ? ArrowRight : d > 0 ? ArrowUpRight : ArrowDownRight;
-  return (
-    <div className="card rise flex flex-col p-4 sm:p-5" style={{ animationDelay: `${i * 35}ms` }}>
-      <div className="text-[12.5px] leading-snug text-ink-2">{t.label}</div>
-      <div className="mt-2 text-[22px] font-medium leading-none tracking-[-0.01em] tabular">{t.value}</div>
-      <div className={`mt-2 flex flex-wrap items-center gap-1 text-[12px] font-medium tabular ${good === null ? "text-ink-2" : good ? "text-good" : "text-critical"}`}>
-        <Arrow size={13} strokeWidth={2.25} aria-hidden />
-        {d >= 0 ? "+" : "−"}{Math.abs(d).toFixed(1)}{t.points ? " pts" : "%"}
-        <span className="font-normal">{good === null ? "flat" : good ? "better" : "worse"}</span>
-      </div>
-      <div className="text-[11px] text-ink-3">{t.vs}</div>
-      <div className="mt-auto pt-3 text-[11px] leading-snug text-ink-3">{t.note}</div>
-      <SqlButton doc={{ title: t.label, concepts: t.c, queries: [{ label: "All six finance numbers come from this one query", sql: SQL.kpis }] }} />
     </div>
   );
 }

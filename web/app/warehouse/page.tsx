@@ -1,5 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
-import { ArrowRight, Check, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, Database, Plug, Sparkles, TriangleAlert } from "lucide-react";
+import { Hi, PageHeader, SectionHead, StatTile } from "@/components/layout/Page";
 import type { HierarchyLevel } from "@/lib/warehouse";
 import { getWarehouse, SQL, XRAY } from "@/lib/warehouse";
 import { SqlButton } from "@/components/SqlButton";
@@ -62,46 +63,38 @@ async function WarehousePage() {
   ];
 
   return (
-    <div className="space-y-8 lg:space-y-10">
-      <header className="rise">
-        <p className="text-[13px] text-ink-2">Under the hood · PostgreSQL warehouse</p>
-        <h1 className="mt-3 max-w-3xl text-[28px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
-          <span className="font-semibold text-amber">{millions(sum(staging))}</span> raw rows in,{" "}
-          <span className="font-semibold text-amber">{millions(sum(dw))}</span> warehouse rows out.
-        </h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">
-          How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast.
-          More rows come out than go in because the daily subscription snapshot is built from events.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <PageHeader eyebrow="Under the hood · PostgreSQL warehouse" icon={Database} title="Under the hood"
+        lead={<><Hi>{millions(sum(staging))}</Hi> raw rows in, <Hi>{millions(sum(dw))}</Hi> warehouse rows out. How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast.</>}
+        actions={[{ href: "/connect", label: "Connect your AI", icon: Plug }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
-      <section aria-label="Warehouse numbers" className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Warehouse numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {tiles.map((t, i) => (
-          <div key={t.label} className="card rise flex flex-col p-4 sm:p-5" style={{ animationDelay: `${i * 35}ms` }}>
-            <div className="text-[12.5px] leading-snug text-ink-2">{t.label}</div>
-            <div className="mt-2 text-[22px] font-medium leading-none tracking-[-0.01em] tabular">{t.value}</div>
-            <div className="mt-auto pt-3 text-[11px] leading-snug text-ink-3">{t.note}</div>
-            <SqlButton doc={{ title: t.label, ...t.doc }} />
-          </div>
+          <StatTile key={t.label} i={i} hero={i === 0} label={t.label} value={t.value} note={t.note} doc={{ title: t.label, ...t.doc }} />
         ))}
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-[16px] font-semibold">The pipeline</h2>
-        <p className="mb-5 mt-1 text-[13px] text-ink-2">Four schemas in one PostgreSQL database. Data only moves to the right.</p>
-        <ol className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
-          {stages.map((s, i) => (
-            <li key={s.name} className="relative flex flex-col rounded-xl bg-surface-2 p-3">
-              <span className={`font-mono text-[13px] ${i === 0 || i === stages.length - 1 ? "text-ink-2" : "text-amber"}`}>{s.name}</span>
-              <span className="mt-1 text-[12px] leading-snug text-ink-2">{s.detail}</span>
-              <span className="mt-auto pt-3 text-[12px] tabular">
-                {s.rows != null ? <><b className="font-medium">{n(s.rows)}</b> <span className="text-ink-3">{s.unit}</span></> : <span className="text-ink-3">{s.unit}</span>}
-              </span>
-              {i < stages.length - 1 && (
-                <ArrowRight size={14} className="absolute -right-[11px] top-1/2 z-10 hidden -translate-y-1/2 text-ink-3 xl:block" aria-hidden />
-              )}
-            </li>
-          ))}
+        <SectionHead title="The pipeline" lead="Four schemas in one PostgreSQL database. Data only moves to the right." />
+        <ol className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {stages.map((s, i) => {
+            const edge = i === 0 || i === stages.length - 1;
+            return (
+              <li key={s.name} className={`relative flex flex-col rounded-2xl p-4 ${edge ? "glass-dark" : "border border-white/80 bg-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"}`}>
+                <span className="flex items-center gap-2">
+                  <span className={`grid h-6 w-6 place-items-center rounded-full text-[11.5px] font-semibold ${edge ? "bg-white/15 text-white" : "bg-accent text-frame"}`}>{i + 1}</span>
+                  <span className={`font-mono text-[13.5px] font-medium ${edge ? "text-white" : "text-ink"}`}>{s.name}</span>
+                </span>
+                <span className={`mt-2 text-[12px] leading-snug ${edge ? "text-side-ink-2" : "text-ink-2"}`}>{s.detail}</span>
+                <span className="mt-auto pt-3 text-[12.5px] tabular">
+                  {s.rows != null ? <><b className="font-semibold">{n(s.rows)}</b> <span className="text-ink-3">{s.unit}</span></> : <span className={edge ? "text-side-ink-2" : "text-ink-3"}>{s.unit}</span>}
+                </span>
+                {i < stages.length - 1 && (
+                  <ArrowRight size={15} className="absolute -right-[14px] top-1/2 z-10 hidden -translate-y-1/2 text-amber xl:block" aria-hidden />
+                )}
+              </li>
+            );
+          })}
         </ol>
         <SqlButton doc={{ title: "The pipeline", concepts: ["etl", "catalog"], queries: [...rel, { label: "Rejected rows of the last run", sql: SQL.rejects }] }} />
       </section>

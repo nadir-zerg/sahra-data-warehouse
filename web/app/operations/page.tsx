@@ -1,5 +1,6 @@
 import { withWarehouse } from "@/components/NotConnected";
-import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { AlertTriangle, Globe2, Server, Sparkles } from "lucide-react";
+import { delta, Hi, PageHeader, StatPill, StatTile } from "@/components/layout/Page";
 import { getIncidents, getOpsKpis, getReleases, getServerHeat, SQL, type Incident } from "@/lib/ops";
 import { SqlButton } from "@/components/SqlButton";
 import type { ConceptKey } from "@/components/concepts";
@@ -15,36 +16,29 @@ async function OperationsPage() {
   const worst = [...incidents].sort((a, b) => b.customers - a.customers)[0];
   const sev1 = incidents.filter((i) => i.severity === "SEV1").length;
 
-  const tiles: Tile[] = [
-    { label: "Playback error rate", value: `${(k.errorRate * 100).toFixed(2)}%`, cur: k.errorRate, prev: k.errorRatePrev, upIsGood: false, points: true,
-      note: "Failed ÷ all sessions, 30 days", c: ["mview", "nonAdditive"] },
-    { label: "Startup time", value: `${(k.startup / 1000).toFixed(2)} s`, cur: k.startup, prev: k.startupPrev, upIsGood: false,
-      note: "Average time to first frame, 30 days", c: ["mview", "nonAdditive"] },
-    { label: "Rebuffering", value: `${k.rebufferPerHour.toFixed(1)} s/h`, cur: k.rebufferPerHour, prev: k.rebufferPerHourPrev, upIsGood: false,
-      note: "Seconds of buffering per hour watched", c: ["mview", "nonAdditive"] },
-    { label: "CDN availability", value: `${(k.availability * 100).toFixed(3)}%`, cur: k.availability, prev: k.availabilityPrev, upIsGood: true, points: true,
-      note: "1 − down minutes ÷ server minutes, 30 days", c: ["mview", "nonAdditive"] },
-    { label: "Incidents · 30 days", value: String(k.incidents30), cur: k.incidents30, prev: k.incidentsPrev, upIsGood: false, count: true,
-      note: `${incidents.length} since Jan 2024, ${sev1} of them SEV1`, c: ["accumulating"] },
-    { label: "Median time to detect / repair", value: `${Math.round(k.mttdMedian)} / ${Math.round(k.mttrMedian)} min`, upIsGood: false,
-      note: "MTTD / MTTR over the last 12 months", c: ["accumulating", "rolePlaying"] },
-  ];
-
+  const kd = (label: string, c: ConceptKey[]) => ({ title: label, concepts: c, queries: [{ label: "All the operations numbers come from this one query", sql: SQL.kpis }] });
   return (
-    <div className="space-y-8 lg:space-y-10">
-      <header className="rise">
-        <p className="text-[13px] text-ink-2">Operations · data to {fmtDay(k.asOf)}</p>
-        <h1 className="mt-3 max-w-3xl text-[28px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
-          Keeping the lights on, every night, across <span className="font-semibold text-amber">24</span> CDN servers.
-        </h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">
-          Stream quality, CDN health and incidents. The worst night so far: {worst.city}, {fmtDay(worst.startedAt.slice(0, 10))}, when{" "}
-          {worst.customers.toLocaleString("en-US")} customers lost their stream.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <PageHeader eyebrow={`Operations · data to ${fmtDay(k.asOf)}`} icon={Server} title="Operations"
+        lead={<>Keeping the lights on, every night, across <Hi>24</Hi> CDN servers. The worst night so far: {worst.city}, {fmtDay(worst.startedAt.slice(0, 10))}, when <Hi bad>{worst.customers.toLocaleString("en-US")}</Hi> customers lost their stream.</>}
+        actions={[{ href: "/map", label: "Servers on the map", icon: Globe2 }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
-      <section aria-label="Operations numbers" className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        {tiles.map((t, i) => <OpsTile key={t.label} t={t} i={i} />)}
+      <section aria-label="Operations numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile i={0} hero label="CDN availability" value={`${(k.availability * 100).toFixed(3)}%`} d={delta(k.availability, k.availabilityPrev, true, "pts", 3)}
+          vs="vs prior 30 days" note="1 − down minutes ÷ server minutes" doc={kd("CDN availability", ["mview", "nonAdditive"])} />
+        <StatTile i={1} label="Playback error rate" value={`${(k.errorRate * 100).toFixed(2)}%`} d={delta(k.errorRate, k.errorRatePrev, false, "pts", 3)}
+          vs="vs prior 30 days" note="Failed ÷ all sessions · non-additive" doc={kd("Playback error rate", ["mview", "nonAdditive"])} />
+        <StatTile i={2} label="Startup time" value={`${(k.startup / 1000).toFixed(2)} s`} d={delta(k.startup, k.startupPrev, false)}
+          vs="vs prior 30 days" note="Average time to first frame" doc={kd("Startup time", ["mview", "nonAdditive"])} />
+        <StatTile i={3} label="Rebuffering" value={`${k.rebufferPerHour.toFixed(1)} s/h`} d={delta(k.rebufferPerHour, k.rebufferPerHourPrev, false)}
+          vs="vs prior 30 days" note="Seconds of buffering per hour watched" doc={kd("Rebuffering", ["mview", "nonAdditive"])} />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <StatPill dark figure={String(k.incidents30)} title="Incidents in the last 30 days" d={delta(k.incidents30, k.incidentsPrev, false, "count")}
+          body={`${incidents.length} since January 2024, ${sev1} of them SEV1`} doc={kd("Incidents · 30 days", ["accumulating"])} />
+        <StatPill figure={`${Math.round(k.mttdMedian)}/${Math.round(k.mttrMedian)}`} title="Minutes to detect / repair"
+          body="Median MTTD and MTTR over the last 12 months, from the accumulating snapshot" doc={kd("Median time to detect / repair", ["accumulating", "rolePlaying"])} />
       </section>
 
       <section className="card p-5 sm:p-6">
@@ -131,35 +125,6 @@ async function OperationsPage() {
           note: "The page sorts by customers affected.",
         }} />
       </section>
-    </div>
-  );
-}
-
-type Tile = { label: string; value: string; cur?: number; prev?: number; upIsGood: boolean; note: string; points?: boolean; count?: boolean; c: ConceptKey[] };
-
-function OpsTile({ t, i }: { t: Tile; i: number }) {
-  let delta: string | null = null;
-  let good: boolean | null = null;
-  let Arrow = ArrowRight;
-  if (t.cur != null && t.prev != null) {
-    const d = t.count ? t.cur - t.prev : t.points ? (t.cur - t.prev) * 100 : t.prev ? (t.cur / t.prev - 1) * 100 : 0;
-    const flat = t.count ? d === 0 : Math.abs(d) < (t.points ? 0.02 : 1);
-    delta = t.count ? `${d >= 0 ? "+" : "−"}${Math.abs(d)}` : `${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(t.points ? 3 : 1)}${t.points ? " pts" : "%"}`;
-    good = flat ? null : d > 0 === t.upIsGood;
-    Arrow = flat ? ArrowRight : d > 0 ? ArrowUpRight : ArrowDownRight;
-  }
-  return (
-    <div className="card rise flex flex-col p-4 sm:p-5" style={{ animationDelay: `${i * 35}ms` }}>
-      <div className="text-[12.5px] leading-snug text-ink-2">{t.label}</div>
-      <div className="mt-2 text-[22px] font-medium leading-none tracking-[-0.01em] tabular sm:text-[24px]">{t.value}</div>
-      {delta && (
-        <div className={`mt-2 flex items-center gap-1 text-[12px] font-medium tabular ${good === null ? "text-ink-2" : good ? "text-good" : "text-critical"}`}>
-          <Arrow size={13} strokeWidth={2.25} aria-hidden /> {delta}
-          <span className="font-normal">{good === null ? "flat" : good ? "better" : "worse"}</span>
-        </div>
-      )}
-      <div className="mt-auto pt-3 text-[11px] leading-snug text-ink-3">{t.note}</div>
-      <SqlButton doc={{ title: t.label, concepts: t.c, queries: [{ label: "All six operations numbers come from this one query", sql: SQL.kpis }] }} />
     </div>
   );
 }

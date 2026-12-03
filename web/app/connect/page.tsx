@@ -1,4 +1,5 @@
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check, Plug, Sparkles, X } from "lucide-react";
+import { Hi, PageHeader } from "@/components/layout/Page";
 import { ClientGuides, CopyField, TestConnection, type Guide } from "@/components/connect/Connect";
 import { env } from "@/lib/env";
 import { siteUrl } from "@/lib/telegram";
@@ -63,16 +64,9 @@ export default function ConnectPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <header className="rise">
-        <p className="text-[13px] text-ink-2">Connect your AI · MCP server</p>
-        <h1 className="mt-3 text-[28px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
-          Plug Sahra&apos;s warehouse <span className="font-semibold text-amber">into the AI you already use.</span>
-        </h1>
-        <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-ink-2">
-          Sahra speaks MCP, the Model Context Protocol: an open standard that lets an AI app call outside tools. Paste one
-          link into Claude, ChatGPT, Cursor or VS Code, and your AI can query the same PostgreSQL warehouse as this dashboard.
-        </p>
-      </header>
+      <PageHeader eyebrow="Connect your AI · MCP server" icon={Plug} title="Connect your AI"
+        lead={<>Plug Sahra&apos;s warehouse <Hi>into the AI you already use.</Hi> Sahra speaks MCP, the Model Context Protocol: paste one link into Claude, ChatGPT, Cursor or VS Code, and your AI queries the same PostgreSQL warehouse as this dashboard.</>}
+        actions={[{ href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
       <section className="card p-5 sm:p-6">
         <h2 className="text-[16px] font-semibold">Your link</h2>
