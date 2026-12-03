@@ -1,10 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, JetBrains_Mono, Readex_Pro } from "next/font/google";
+import { Outfit, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Shell } from "@/components/Shell";
 import "./globals.css";
 
 const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: ["300", "400", "500", "600"] });
-const arabic = Readex_Pro({ variable: "--font-arabic", subsets: ["arabic"], weight: ["400", "500", "600"] });
+// Thmanyah Sans for Arabic. The bold file is declared as 600 because the interface uses semibold for its titles.
+const arabic = localFont({
+  variable: "--font-arabic",
+  display: "swap",
+  src: [
+    { path: "./fonts/thmanyahsans-Regular.woff2", weight: "400" },
+    { path: "./fonts/thmanyahsans-Medium.woff2", weight: "500" },
+    { path: "./fonts/thmanyahsans-Bold.woff2", weight: "600" },
+  ],
+});
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {

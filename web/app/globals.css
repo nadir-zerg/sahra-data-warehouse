@@ -179,4 +179,5 @@ dialog.sql-dialog::backdrop { background: rgba(6, 40, 34, 0.4); backdrop-filter:
 
 /* Arabic: letters join, so negative tracking breaks words; give the script a little more line height */
 html[dir="rtl"] body, html[dir="rtl"] body * { letter-spacing: 0 !important; }
-html[dir="rtl"] body { line-height: 1.6; }
+/* Outfit's fallback (Arial) has Arabic letters, so Arabic must come first or it never gets used */
+html[dir="rtl"] body { line-height: 1.6; font-family: var(--font-arabic), var(--font-outfit), system-ui, sans-serif; }
