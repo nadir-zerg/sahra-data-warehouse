@@ -1,6 +1,5 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
+import region from "../public/geo/region.json";
 
 /** Server-side SVG paths for the small Overview map: an equirectangular projection of public/geo/region.json. */
 
@@ -20,8 +19,8 @@ let cache: MapShape[] | null = null;
 
 export function arabWorldShapes(): MapShape[] {
   if (cache) return cache;
-  const file = path.join(process.cwd(), "public", "geo", "region.json");
-  const geo = JSON.parse(fs.readFileSync(file, "utf8")) as { features: Feature[] };
+  // imported, not read from disk: the serverless function has no public/ folder
+  const geo = region as unknown as { features: Feature[] };
   const out: MapShape[] = [];
   for (const f of geo.features) {
     const polys = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) as Ring[][];
