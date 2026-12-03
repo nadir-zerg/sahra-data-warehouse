@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug, FlaskConical } from "lucide-react";
-import { LangProvider, LangSwitch, useT } from "@/components/i18n/Lang";
+import { LangMenu, LangProvider, useT } from "@/components/i18n/Lang";
 
 const NAV = [
   { href: "/", label: "Overview", short: "Home", icon: LayoutDashboard, group: "Dashboard" },
@@ -88,8 +88,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </nav>
-        <div className="mt-auto pb-4 ps-3"><LangSwitch /></div>
-        <div className="liquid rounded-2xl p-4 [@media(max-height:820px)]:hidden">
+        <div className="liquid mt-auto rounded-2xl p-4 [@media(max-height:820px)]:hidden">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-[18px] font-semibold text-frame">س</span>
             <div>
@@ -105,13 +104,14 @@ function Frame({ children }: { children: React.ReactNode }) {
       <header className="flex items-center justify-between px-5 pb-4 pt-5 lg:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/sahra-horizontal-reversed.svg" alt="Sahra" className="h-7 w-auto" />
-        <LangSwitch />
+        <LangMenu tone="dark" />
       </header>
 
       {/* the content panel */}
       <div className="lg:py-3 lg:pe-3">
         <div className="panel min-h-[calc(100dvh-5rem)] rounded-t-[28px] lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-[32px]">
           <PanelLight />
+          <div className="absolute end-5 top-5 z-40 hidden lg:block"><LangMenu /></div>
           <main className="mx-auto max-w-[1280px] px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-9">{children}</main>
         </div>
       </div>

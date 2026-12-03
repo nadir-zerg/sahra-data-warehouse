@@ -1,5 +1,6 @@
 "use client";
-import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Languages } from "lucide-react";
 import { AR } from "@/lib/i18n/ar";
 import { FR } from "@/lib/i18n/fr";
 
@@ -68,17 +69,45 @@ export function D({ date, opts }: { date: string; opts: Intl.DateTimeFormatOptio
   return <>{new Date(iso + "T00:00:00Z").toLocaleDateString(LOCALE[lang], { ...opts, timeZone: "UTC" })}</>;
 }
 
-export function LangSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
+/** A round translate button; a click opens the list of languages, each written in its own language. */
+export function LangMenu({ tone = "light" }: { tone?: "dark" | "light" }) {
   const { lang, setLang } = useContext(Ctx);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [open]);
+  const label = { en: "Language", fr: "Langue", ar: "اللغة" }[lang];
   return (
-    <div role="radiogroup" aria-label="Language" className={`flex gap-0.5 rounded-full p-0.5 ${tone === "dark" ? "glass-chip" : "bg-bg"}`}>
-      {LANGS.map((l) => (
-        <button key={l.id} type="button" role="radio" aria-checked={lang === l.id} title={l.label} onClick={() => setLang(l.id)}
-          className={`min-w-8 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors ${
-            lang === l.id ? "bg-accent text-frame" : tone === "dark" ? "text-white/80 hover:text-white" : "text-ink-2 hover:text-ink"}`}>
-          {l.short}
-        </button>
-      ))}
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}
+        className={`lift relative grid h-10 w-10 place-items-center rounded-full transition-colors ${
+          tone === "dark" ? "glass-chip text-white hover:bg-white/20" : "card rounded-full! text-ink hover:text-amber"}`}>
+        <Languages size={18} strokeWidth={2} aria-hidden />
+        <span className="absolute -bottom-1 -end-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[9.5px] font-semibold leading-none text-frame">
+          {LANGS.find((l) => l.id === lang)!.short}
+        </span>
+      </button>
+      {open && (
+        <div role="menu" aria-label={label}
+          className="glass-menu absolute end-0 top-12 z-50 w-44 overflow-hidden rounded-[18px] p-1.5">
+          {LANGS.map((l) => (
+            <button key={l.id} type="button" role="menuitemradio" aria-checked={lang === l.id} lang={l.id} dir={l.id === "ar" ? "rtl" : "ltr"}
+              onClick={() => { setLang(l.id); setOpen(false); }}
+              className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-[14px] transition-colors ${
+                lang === l.id ? "bg-accent-soft font-medium text-ink" : "text-ink-2 hover:bg-ink/5 hover:text-ink"}`}>
+              {l.label}
+              {lang === l.id && <Check size={15} className="text-good" aria-hidden />}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
