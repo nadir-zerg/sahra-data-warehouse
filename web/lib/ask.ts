@@ -95,11 +95,13 @@ export async function ask(question: string, history: HistoryItem[]): Promise<Ask
 
   const attempts: Attempt[] = [];
   let planMs = 0;
+  let usedModel = model();
   for (let i = 0; i < 3; i++) {
-    const { data: plan, ms } = await geminiJson<Plan>(system, turns, PLAN_SCHEMA, 0);
+    const { data: plan, ms, model: planModel } = await geminiJson<Plan>(system, turns, PLAN_SCHEMA, 0);
+    usedModel = planModel;
     planMs += ms;
     if (plan.kind === "reply" || !plan.sql) {
-      return { kind: "reply", answer: plan.reply || "I can only answer questions about Sahra's data.", attempts, timings: { planMs, sqlMs: 0, answerMs: 0 }, model: model() };
+      return { kind: "reply", answer: plan.reply || "I can only answer questions about Sahra's data.", attempts, timings: { planMs, sqlMs: 0, answerMs: 0 }, model: usedModel };
     }
     const problem = guardSql(plan.sql);
     let run: Awaited<ReturnType<typeof runSql>> | null = null;
@@ -120,18 +122,18 @@ export async function ask(question: string, history: HistoryItem[]): Promise<Ask
     const r = run!;
     const cut = r.rows.length > MAX_ROWS;
     const rows = cut ? r.rows.slice(0, MAX_ROWS) : r.rows;
-    const { data, ms: answerMs } = await geminiJson<{ answer: string }>(ANSWER_PROMPT, [{
+    const { data, ms: answerMs, model: answerModel } = await geminiJson<{ answer: string }>(ANSWER_PROMPT, [{
       role: "user",
       text: `<question>${question}</question>\nSQL:\n${plan.sql}\nResult (${rows.length}${cut ? "+, cut" : ""} rows; first 60 shown):\n${JSON.stringify(rows.slice(0, 60))}`,
     }], ANSWER_SCHEMA, 0.2);
     return {
       kind: "answer", answer: data.answer, title: plan.title, sql: plan.sql, columns: r.columns, rows, rowCount: rows.length,
-      chart: plan.chart, attempts, timings: { planMs, sqlMs: r.ms, answerMs }, model: model(),
+      chart: plan.chart, attempts, timings: { planMs, sqlMs: r.ms, answerMs }, model: answerModel === usedModel ? usedModel : `${usedModel} + ${answerModel}`,
     };
   }
   return {
     kind: "reply",
     answer: "I could not write a valid query for that question. Try asking it more simply, or about one measure at a time.",
-    attempts, timings: { planMs, sqlMs: 0, answerMs: 0 }, model: model(),
+    attempts, timings: { planMs, sqlMs: 0, answerMs: 0 }, model: usedModel,
   };
 }
