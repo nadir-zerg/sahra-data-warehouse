@@ -36,7 +36,7 @@ export function CopyBlock({ code }: { code: string }) {
   const { done, copy } = useCopy();
   return (
     <div className="relative">
-      <pre className="overflow-x-auto rounded-2xl bg-[#1F3632] p-4 pr-20 font-mono text-[12.5px] leading-relaxed text-[#E6EDEB]">{code}</pre>
+      <pre className="overflow-x-auto rounded-2xl bg-[#0B2B26] p-4 pr-20 font-mono text-[12.5px] leading-relaxed text-[#E6EDEB]">{code}</pre>
       <button
         type="button"
         onClick={() => copy(code)}

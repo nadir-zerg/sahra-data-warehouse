@@ -95,8 +95,8 @@ function highlight(sql: string) {
     if (m.index > last) out.push(sql.slice(last, m.index));
     if (m[1]) out.push(<span key={k++} className="italic text-ink-3">{m[1]}</span>);
     else if (m[2]) out.push(<span key={k++} className="text-[#0a6359]">{m[2]}</span>);
-    else if (m[4]) out.push(<span key={k++} className="text-[#7b62d8]">{m[4]}</span>);
-    else if (KW.has(m[3].toLowerCase())) out.push(<span key={k++} className="font-medium text-[#8c6508]">{m[3]}</span>);
+    else if (m[4]) out.push(<span key={k++} className="text-[#6d5bf5]">{m[4]}</span>);
+    else if (KW.has(m[3].toLowerCase())) out.push(<span key={k++} className="font-medium text-[#0b7a43]">{m[3]}</span>);
     else if (/^(dw|mart|etl|staging)$/.test(m[3])) out.push(<span key={k++} className="text-[#0a6359]">{m[3]}</span>);
     else out.push(m[3]);
     last = re.lastIndex;

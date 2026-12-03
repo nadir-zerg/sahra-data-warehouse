@@ -125,3 +125,28 @@ One hue, light → dark: `#FBF3DC → #F1D88E → #D9A62A → #A9790C → #6E4E0
 3. Re-colour charts (series, ramps, map) and check each page on desktop and mobile.
 4. Logo: the sidebar stays dark teal, so the current reversed logo still works there; a dark-ink variant
    (`sahra-horizontal.svg`, to be made) is needed for the light mobile top bar.
+
+---
+
+## v3 "Liquid Oasis" (current, replaces the colours above)
+
+- **Frame:** deep emerald `#0A3B34`, lit by soft green, gold and coral light. The sidebar sits directly on it.
+- **Panel:** the content lives in one large rounded panel (`#EEF6F2`, 32 px radius) with soft pastel light inside.
+- **Glass:** cards are frosted glass in the spirit of Apple's Liquid Glass:
+  - `rgba(255,255,255,.62)` fill;
+  - `blur(24px) saturate(180%)`;
+  - a specular top edge (inset highlights);
+  - a sheen across the top-left;
+  - a soft shadow.
+- **Glass variants:**
+  - `.glass-dark`: dark pills.
+  - `.glass-vivid`: green hero tile and call-to-action card.
+  - `.liquid`: chrome on the frame (active nav pill, floating mobile tab bar). In Chromium, `.liquid-bend` also bends the backdrop with an SVG displacement filter.
+- **Accent:** vivid green `#22C55E` for fills; `#0B7A43` for text on glass. Coral `#FF6B3D` for highlights and the map. Gold `#F5B82E` for the moon.
+- **Series:** `#0E9F6E`, `#6D5BF5`, `#EF5B34`, `#0C8FCB`, `#C88600`. Validated with the dataviz validator; every check passes.
+- **Overview layout** (inverted pyramid):
+  1. Four headline KPIs.
+  2. Completion gauge, plan mix and revenue map.
+  3. Health pills and the Ask Sahra card.
+  4. The three-year trend.
+  5. The six findings.

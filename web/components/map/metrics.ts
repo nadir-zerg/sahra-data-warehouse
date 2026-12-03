@@ -32,10 +32,10 @@ export const METRICS: Metric[] = [
     value: (r) => r.failRate, fmt: pct(1) },
 ];
 
-/** One-hue sequential ramps on the light map: light ("little") to dark ("a lot"). Mustard and rose from the design system. */
+/** One-hue sequential ramps on the light map: light ("little") to dark ("a lot"). Vivid green and coral from the design system. */
 export const RAMPS: Record<Metric["ramp"], string[]> = {
-  amber: ["#fbf3dc", "#f4e2ae", "#ebc968", "#d9a62a", "#bf8a0f", "#946b08", "#6e4e06"],
-  coral: ["#fce8ef", "#f6c6d6", "#ee9db8", "#e2709a", "#d9467a", "#a8325c", "#7a2141"],
+  amber: ["#e3f8ec", "#bdeed1", "#86e0ad", "#4fcc85", "#22b062", "#14874a", "#0b5e34"],
+  coral: ["#ffeee6", "#ffd2bd", "#ffae8c", "#fb8558", "#ec6234", "#c2481e", "#8f3414"],
 };
 
 export function hexToRgb(h: string): [number, number, number] {

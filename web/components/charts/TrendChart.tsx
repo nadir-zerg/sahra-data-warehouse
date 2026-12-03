@@ -76,7 +76,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
                 key={b.from}
                 x1={b.from < first ? first : b.from}
                 x2={b.to}
-                fill="#F6EBCB" fillOpacity={0.75}
+                fill="#FFEFC2" fillOpacity={0.7}
                 stroke="none"
                 ifOverflow="hidden"
                 label={{ value: b.label, position: "insideTop", fill: "var(--ink-2)", fontSize: 11, offset: -14 }}

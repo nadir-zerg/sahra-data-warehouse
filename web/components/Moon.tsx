@@ -9,8 +9,8 @@ export function Moon({ hijriDay, size = 28 }: { hijriDay: number; size?: number 
   const d = `M0,${-r} A${r},${r} 0 0 1 0,${r} A${rx.toFixed(2)},${r} 0 0 ${lit < 0.5 ? 0 : 1} 0,${-r} Z`;
   return (
     <svg width={size} height={size} viewBox="-12 -12 24 24" role="img" aria-label={`Moon on Hijri day ${hijriDay}`}>
-      <circle r={r} fill="#CBD7D4" />
-      <path d={d} fill="#D9A62A" transform={waxing ? undefined : "scale(-1,1)"} />
+      <circle r={r} fill="#cfe2da" />
+      <path d={d} fill="#f5b82e" transform={waxing ? undefined : "scale(-1,1)"} />
     </svg>
   );
 }

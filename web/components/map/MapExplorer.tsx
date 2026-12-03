@@ -138,8 +138,8 @@ export function MapExplorer({
   );
 
   return (
-    <div ref={box} className="fixed inset-x-0 bottom-[61px] top-[49px] overflow-hidden lg:bottom-0 lg:left-64 lg:top-0">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,#f7faf9_0%,#e6edeb_75%)]" />
+    <div ref={box} className="fixed inset-x-0 bottom-0 top-[64px] overflow-hidden rounded-t-[28px] lg:bottom-3 lg:left-64 lg:right-3 lg:top-3 lg:rounded-[32px]">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#dff7e9_0%,transparent_55%),radial-gradient(ellipse_at_85%_15%,#ffe3d6_0%,transparent_50%),radial-gradient(ellipse_at_50%_45%,#f7fbf9_0%,#e4efe9_80%)]" />
       {geo && view && (
         <DeckMap
           geo={geo} viewState={view} onViewState={setView} height={height} fill={fill} selected={selected}
@@ -171,7 +171,7 @@ export function MapExplorer({
             rows={rows} cities={cities.filter((c) => c.code === selected)} servers={servers.filter((s) => s.code === selected)}
             onClose={() => setSelected(null)} />
         ) : (
-          <div className="card bg-surface/90 p-4 backdrop-blur">
+          <div className="card p-4">
             <div className="text-[12px] text-ink-3">{monthLabel(month)} · ranking</div>
             <div className="mt-0.5 text-[15px] font-medium">{metric.label}</div>
             <ol className="mt-3 space-y-1.5">
@@ -220,14 +220,14 @@ export function MapExplorer({
       )}
 
       {/* bottom: tours, timeline, legend */}
-      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-6">
+      <div className="absolute inset-x-0 bottom-0 p-3 pb-[84px] sm:p-6 sm:pb-[88px] lg:pb-6">
         {caption && (
           <div className="mx-auto mb-3 flex max-w-[720px] items-start gap-3 rounded-xl border border-transparent bg-accent-soft/95 px-4 py-3 text-[13.5px] leading-relaxed backdrop-blur">
             <span className="flex-1">{caption}</span>
             <button onClick={() => setCaption(null)} aria-label="Close" className="text-ink-3 hover:text-ink"><X size={16} /></button>
           </div>
         )}
-        <div className="card mx-auto max-w-[980px] bg-surface/90 p-3 backdrop-blur sm:p-4">
+        <div className="card mx-auto max-w-[980px] p-3 sm:p-4">
           <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
             <span className="shrink-0 self-center pr-1 text-[12px] text-ink-3">Stories:</span>
             {TOURS.map((tr) => (
@@ -249,7 +249,7 @@ export function MapExplorer({
             <div className="w-[76px] shrink-0 font-mono text-[13px] tabular">{monthLabel(month)}</div>
             <input type="range" min={0} max={monthList.length - 1} value={mi} aria-label="Month"
               onChange={(e) => { setPlaying(false); setMi(Number(e.target.value)); }}
-              className="h-1 w-full cursor-pointer accent-[#BF8A0F]" />
+              className="h-1 w-full cursor-pointer accent-[#16A34A]" />
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px] text-ink-2">
             <span className="flex items-center gap-2">
@@ -259,13 +259,13 @@ export function MapExplorer({
               <span className="text-ink-3">· √ scale, same for every month</span>
             </span>
             <label className="flex cursor-pointer items-center gap-1.5">
-              <input type="checkbox" checked={showCities} onChange={(e) => setShowCities(e.target.checked)} className="accent-[#BF8A0F]" />
+              <input type="checkbox" checked={showCities} onChange={(e) => setShowCities(e.target.checked)} className="accent-[#16A34A]" />
               <span className="inline-block h-3 w-1 rounded-sm bg-ink" /> Cities (hours watched)
             </label>
             <label className="flex cursor-pointer items-center gap-1.5">
-              <input type="checkbox" checked={showServers} onChange={(e) => setShowServers(e.target.checked)} className="accent-[#BF8A0F]" />
+              <input type="checkbox" checked={showServers} onChange={(e) => setShowServers(e.target.checked)} className="accent-[#16A34A]" />
               CDN servers:
-              <Dot c="#1D7F3A" /> Healthy <Dot c="#D9A62A" /> Degraded <Dot c="#C23A3A" /> Critical
+              <Dot c="#1D7F3A" /> Healthy <Dot c="#E3A008" /> Degraded <Dot c="#C23A3A" /> Critical
             </label>
           </div>
           <SqlButton doc={doc} />
@@ -302,7 +302,7 @@ function CountryPanel({
   const path = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
   const stroke = metric.ramp === "amber" ? "var(--series-1)" : "var(--series-4)";
   return (
-    <div className="card bg-surface/95 p-4 backdrop-blur">
+    <div className="card p-4">
       <div className="flex items-start justify-between">
         <div>
           <div className="text-[12px] text-ink-3">{country?.region} · {country?.currency}</div>

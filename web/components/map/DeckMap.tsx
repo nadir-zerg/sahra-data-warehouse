@@ -21,7 +21,7 @@ const lighting = new LightingEffect({
 /** Health of a server over a period: an outage (down minutes) or a high 5xx rate is critical. */
 export function serverStatus(s: { errorRate: number; downMinutes: number; incidents: number }): { label: string; color: [number, number, number] } {
   if (s.downMinutes > 0 || s.errorRate >= 0.03) return { label: "Critical", color: [194, 58, 58] };
-  if (s.incidents > 0 || s.errorRate >= 0.01) return { label: "Degraded", color: [217, 166, 42] };
+  if (s.incidents > 0 || s.errorRate >= 0.01) return { label: "Degraded", color: [227, 160, 8] };
   return { label: "Healthy", color: [29, 127, 58] };
 }
 
@@ -51,7 +51,7 @@ export default function DeckMap({
       data: others,
       filled: true,
       stroked: true,
-      getFillColor: [214, 224, 221],
+      getFillColor: [214, 228, 221],
       getLineColor: [196, 208, 205],
       lineWidthMinPixels: 0.6,
     }),
@@ -91,7 +91,7 @@ export default function DeckMap({
       // the pillar stands on the roof of its country, so it is never buried in the extrusion
       getPosition: (c) => [c.lon, c.lat, height(c.code)],
       getElevation: (c) => 40000 + Math.sqrt(c.watch / maxWatch) * 380000,
-      getFillColor: [31, 54, 50, 225],
+      getFillColor: [11, 43, 38, 225],
       material: { ambient: 0.9, diffuse: 0.2 },
       updateTriggers: { getPosition: [height] },
       transitions: { getPosition: { duration: 300 } },
