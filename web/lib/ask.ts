@@ -70,13 +70,14 @@ or extrapolate. Lead with the answer, name the top items, format numbers with th
 If the result is empty, say that no data matches. If the result was cut to the first rows, say it covers the top rows only.
 Plain text, no markdown.`;
 
-async function runSql(sql: string): Promise<{ columns: string[]; rows: Record<string, unknown>[]; ms: number }> {
+/** Runs one guarded SELECT in a READ ONLY transaction with a statement timeout. */
+export async function runSql(sql: string, maxRows = MAX_ROWS, timeout = "8s"): Promise<{ columns: string[]; rows: Record<string, unknown>[]; ms: number }> {
   const client = await pool.connect();
   const t0 = Date.now();
   try {
     await client.query("BEGIN READ ONLY");
-    await client.query("SET LOCAL statement_timeout = '8s'");
-    const r = await client.query(`SELECT * FROM (${sql.trim().replace(/;\s*$/, "")}) AS answer LIMIT ${MAX_ROWS + 1}`);
+    await client.query(`SET LOCAL statement_timeout = '${timeout}'`);
+    const r = await client.query(`SELECT * FROM (${sql.trim().replace(/;\s*$/, "")}) AS answer LIMIT ${maxRows + 1}`);
     return { columns: r.fields.map((f) => f.name), rows: r.rows, ms: Date.now() - t0 };
   } finally {
     await client.query("ROLLBACK").catch(() => {});
