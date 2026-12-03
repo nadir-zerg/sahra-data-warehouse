@@ -181,3 +181,8 @@ dialog.sql-dialog::backdrop { background: rgba(6, 40, 34, 0.4); backdrop-filter:
 html[dir="rtl"] body, html[dir="rtl"] body * { letter-spacing: 0 !important; }
 /* Outfit's fallback (Arial) has Arabic letters, so Arabic must come first or it never gets used */
 html[dir="rtl"] body { line-height: 1.6; font-family: var(--font-arabic), var(--font-outfit), system-ui, sans-serif; }
+
+/* the presentation: a dark stage driven by scroll, without a visible scrollbar */
+html.deck-mode { scrollbar-width: none; background: #041a17; }
+html.deck-mode::-webkit-scrollbar { display: none; }
+html.deck-mode body { background: #041a17; letter-spacing: normal; }

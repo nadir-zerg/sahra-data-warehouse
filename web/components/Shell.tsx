@@ -52,6 +52,8 @@ function Frame({ children }: { children: React.ReactNode }) {
   const { lang } = useLang();
   const path = usePathname();
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  // the presentation is a full-screen stage of its own: no sidebar, no frame
+  if (path.startsWith("/presentation")) return <>{children}</>;
   return (
     <div className="min-h-dvh lg:ps-64">
       <LiquidFilter />
