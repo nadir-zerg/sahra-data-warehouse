@@ -183,6 +183,6 @@ html[dir="rtl"] body, html[dir="rtl"] body * { letter-spacing: 0 !important; }
 html[dir="rtl"] body { line-height: 1.6; font-family: var(--font-arabic), var(--font-outfit), system-ui, sans-serif; }
 
 /* the presentation: a dark stage driven by scroll, without a visible scrollbar */
-html.deck-mode { scrollbar-width: none; background: #041a17; }
+html.deck-mode { scrollbar-width: none; background: #f4efe6; }
 html.deck-mode::-webkit-scrollbar { display: none; }
-html.deck-mode body { background: #041a17; letter-spacing: normal; }
+html.deck-mode body { background: #f4efe6; letter-spacing: normal; }

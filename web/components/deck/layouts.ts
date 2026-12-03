@@ -1,7 +1,7 @@
 import type { DeckData } from "./Deck";
 import { STEPS } from "./steps";
 import {
-  CAPITALS, CORAL, DRAWER, FACT_POS, GOLD, GREEN, H, HOUR_X, LOGO_D, MIST, PIPE_X, project, SOURCE_COLORS, SOURCES, W, WEEK_X,
+  CAPITALS, CORAL, DRAWER, FACT_POS, GOLD, GREEN, H, HOUR_X, INK, LOGO_D, MIST, PIPE_X, project, SOURCES, W, WEEK_X,
 } from "./geometry";
 
 /** One particle on one scene: position, radius, colour, opacity. */
@@ -53,24 +53,31 @@ function logoPoints(n: number, cx: number, cy: number, size: number) {
 
 export function buildLayouts(d: DeckData): P[][] {
   const r = rng(7);
-  const stars: P[] = Array.from({ length: N }, () => ({ x: r() * W, y: r() * H * 0.92, r: 0.8 + r() * 1.9, c: "#e8f5ee", o: 0.25 + r() * 0.6 }));
-  const dimStars = (k: number) => stars.map((s) => ({ ...s, o: s.o * k }));
+  // the title: a crescent drawn with the same dots that will become every chart
+  const cres = sunflower(1100, 1330, 330, 175).filter((p) => Math.hypot(p.x - 1392, p.y - 282) > 150);
+  const title: P[] = Array.from({ length: N }, (_, i) => {
+    const p = cres[Math.floor((i * cres.length) / N)];
+    return { x: p.x, y: p.y, r: 3.4, c: i % 7 === 0 ? GOLD : INK, o: 0.9 };
+  });
+  // text scenes: the dots rest as a dotted rule along the bottom of the page
+  const rule: P[] = Array.from({ length: N }, (_, i) => ({ x: 110 + (i / (N - 1)) * 1380, y: 838, r: 2.2, c: MIST, o: 0.55 }));
+  const stars = title;
   const caps = CAPITALS.map((c) => ({ code: c.code, ...project(c.lon, c.lat) }));
 
   const L: Record<string, P[]> = {};
-  L.title = stars;
-  L.call = dimStars(0.45);
+  L.title = title;
+  L.call = rule;
 
-  L.market = stars.map((s, i) => (i < caps.length ? { x: caps[i].x, y: caps[i].y, r: 7, c: GREEN, o: 1 } : { ...s, o: s.o * 0.25 }));
+  L.market = rule.map((s, i) => (i < caps.length ? { x: caps[i].x, y: caps[i].y, r: 7, c: GREEN, o: 1 } : { ...s, o: 0 }));
 
   // six messy piles, one per source, each in its own colour
   L.sources = stars.map((_, i) => {
     const s = SOURCES[i % 6];
-    return { x: s.x + 40 + r() * 340, y: s.y + 120 + r() * 95, r: 2.5 + r() * 2.5, c: bad(i) ? CORAL : SOURCE_COLORS[i % 6], o: 0.9 };
+    return { x: s.x + 40 + r() * 340, y: s.y + 120 + r() * 95, r: 2.5 + r() * 2.5, c: bad(i) ? CORAL : INK, o: bad(i) ? 1 : 0.55 };
   });
 
   // the unsorted heap
-  L.spellings = stars.map((_, i) => ({ x: 120 + r() * 680, y: 720 + r() * 120, r: 2.5 + r() * 2, c: bad(i) ? CORAL : MIST, o: bad(i) ? 1 : 0.5 }));
+  L.spellings = stars.map((_, i) => ({ x: 120 + r() * 680, y: 600 + r() * 110, r: 2.5 + r() * 2, c: bad(i) ? CORAL : INK, o: bad(i) ? 1 : 0.45 }));
 
   // the filter: clean rows line up on the right, dirty ones fall into the bin
   let g = 0, b = 0;
@@ -94,7 +101,7 @@ export function buildLayouts(d: DeckData): P[][] {
   L.constellation = stars.map((_, i) => {
     if (bad(i)) return hidden(PIPE_X(2) + 110, 650);
     const p = disc[g++] ?? disc[0];
-    return { x: p.x, y: p.y, r: 4, c: i % 5 === 0 ? GOLD : GREEN, o: 1 };
+    return { x: p.x, y: p.y, r: 4, c: i % 5 === 0 ? INK : GREEN, o: 1 };
   });
 
   // a materialized view: the rows collapse into a small, dense block
@@ -112,7 +119,7 @@ export function buildLayouts(d: DeckData): P[][] {
     const k = g++; return { x: lit.x + 14 + (k % 12) * 6.5, y: lit.y + 30 + Math.floor(k / 12) * 4.2, r: 1.8, c: GREEN, o: 1 };
   });
 
-  L.rules = dimStars(0.4);
+  L.rules = rule;
 
   // three years of weekly viewing; Ramadan weeks in gold
   const wk = d.weeks;
@@ -122,7 +129,7 @@ export function buildLayouts(d: DeckData): P[][] {
     if (!wk.length) return hidden();
     const k = Math.min(wk.length - 1, Math.round((i / (N - 1)) * (wk.length - 1)));
     const w = wk[k];
-    return { x: WEEK_X(k / Math.max(1, wk.length - 1)), y: wy(w.s), r: w.r ? 6 : 3.6, c: w.r ? GOLD : GREEN, o: w.r ? 1 : 0.8 };
+    return { x: WEEK_X(k / Math.max(1, wk.length - 1)), y: wy(w.s), r: w.r ? 6 : 3.6, c: w.r ? GOLD : INK, o: w.r ? 1 : 0.55 };
   });
 
   // sessions per hour: Ramadan in gold, the rest of the year in mist
@@ -135,24 +142,24 @@ export function buildLayouts(d: DeckData): P[][] {
   L.iftar = stars.map((_, i) => {
     const ramCurve = i < N / 2, t = (ramCurve ? i : i - N / 2) / (N / 2 - 1);
     const v = at(ramCurve ? "ram" : "normal", t);
-    return { x: HOUR_X(t * 23), y: 800 - (v / maxH) * 440, r: ramCurve ? 5 : 3.4, c: ramCurve ? GOLD : MIST, o: ramCurve ? 1 : 0.55 };
+    return { x: HOUR_X(t * 23), y: 800 - (v / maxH) * 440, r: ramCurve ? 5 : 3.4, c: ramCurve ? GOLD : MIST, o: ramCurve ? 1 : 0.8 };
   });
 
-  L.eid = dimStars(0.3);
+  L.eid = rule;
 
   // the outage: Cairo in red
-  L.outage = stars.map((s, i) => {
+  L.outage = rule.map((s, i) => {
     if (i < caps.length) return caps[i].code === "EG" ? { x: caps[i].x, y: caps[i].y, r: 16, c: CORAL, o: 1 } : { x: caps[i].x, y: caps[i].y, r: 5, c: MIST, o: 0.45 };
     return { ...s, o: s.o * 0.2 };
   });
 
-  L.quiet = dimStars(0.3);
+  L.quiet = rule;
 
   // the hand-over: the rows become Sahra's symbol
   const big = logoPoints(N, 400, 470, 560);
   L.handover = big.map((p) => ({ x: p.x, y: p.y, r: 4.6, c: GOLD, o: 1 }));
   L.live = big.map((p) => ({ x: p.x, y: p.y, r: 4.6, c: GOLD, o: 0.95 }));
-  L.monday = dimStars(0.3);
+  L.monday = rule;
   const small = logoPoints(N, 800, 300, 330);
   L.thanks = small.map((p) => ({ x: p.x, y: p.y, r: 3, c: GOLD, o: 1 }));
 

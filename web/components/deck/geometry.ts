@@ -1,7 +1,10 @@
 /** Fixed positions on the 1600×900 stage, shared by the scenes and the particle layouts. */
 
 export const W = 1600, H = 900;
-export const GOLD = "#f5b82e", GREEN = "#4ade80", CORAL = "#ff6b3d", MIST = "#b9d4cc";
+// Projector palette: dark ink on warm paper survives a lit room; every hue below keeps at least 3:1 on PAPER.
+export const PAPER = "#f4efe6", CARD = "#fbf8f2", RAISED = "#ebe4d8";
+export const INK = "#1a1611", INK2 = "#4a4137", INK3 = "#6f6558";
+export const GREEN = "#0b7a50", GOLD = "#b07a00", GOLD_TEXT = "#8a5c00", CORAL = "#a8201a", MIST = "#8f8474";
 
 // the Arab world map: same projection as lib/geo.ts, placed on the stage
 export const MAP = { x: 760, y: 170, s: 1.32 };
@@ -30,7 +33,6 @@ export const SOURCES = [
   { name: "Operations", what: "Incidents, from start to fix", x: 590, y: 580 },
   { name: "Catalogue", what: "Every film and series, and what it cost", x: 1070, y: 580 },
 ];
-export const SOURCE_COLORS = ["#0e9f6e", "#8b7cf8", "#ef5b34", "#38a9e0", "#e0a21a", "#4ade80"];
 
 export const PIPE = [
   { name: "Sources", what: "the suppliers" },

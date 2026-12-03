@@ -1,106 +1,131 @@
-/** The running order of the presentation: who speaks, for how long, and what to say. Press N during the talk to see the notes. */
+/** The running order of the presentation: who speaks, for how long, and the Arabic script. Press N during the talk to read it. */
 
 export const TEAM = [
-  { name: "Nadir Zergoun", short: "Nadir" },
-  { name: "Tayeb Bounab", short: "Tayeb" },
-  { name: "Ahmed Abdeldjalil Bouameur", short: "Ahmed" },
-  { name: "Afif Abdelbarie Benhamla", short: "Afif" },
+  { name: "Nadir Zergoun", short: "Nadir", ar: "نذير زرقون" },
+  { name: "Tayeb Bounab", short: "Tayeb", ar: "الطيب بوناب" },
+  { name: "Ahmed Abdeldjalil Bouameur", short: "Ahmed", ar: "أحمد عبد الجليل بوعامر" },
+  { name: "Afif Abdelbarie Benhamla", short: "Afif", ar: "عفيف عبد الباري بن حملة" },
 ] as const;
 
 export const ACTS = [
-  { n: "I", title: "The call", speaker: 0 },
-  { n: "II", title: "The mess", speaker: 1 },
-  { n: "III", title: "The warehouse", speaker: 2 },
-  { n: "IV", title: "What the data said", speaker: 3 },
-  { n: "V", title: "The hand-over", speaker: 0 },
+  { n: "I", title: "The call", ar: "الاتصال", speaker: 0 },
+  { n: "II", title: "The mess", ar: "الفوضى", speaker: 1 },
+  { n: "III", title: "The warehouse", ar: "المستودع", speaker: 2 },
+  { n: "IV", title: "What the data said", ar: "ماذا قالت البيانات", speaker: 3 },
+  { n: "V", title: "The hand-over", ar: "التسليم", speaker: 0 },
 ] as const;
 
-export type Step = { id: string; act: number; secs: number; notes: string[] };
+/** `script` is what the speaker says, in Arabic, one paragraph per beat. `cue` is a stage direction. */
+export type Step = { id: string; title: string; act: number; secs: number; script: string[]; cue?: string };
 
 export const STEPS: Step[] = [
-  { id: "title", act: 0, secs: 25, notes: [
-    "Good morning. We are four students, and for this project we played a data consulting team.",
-    "Our client: Sahra, a streaming company across the Arab world. Fictional company, real problem.",
+  // ───────── Act I · Nadir ─────────
+  { id: "title", title: "The Sahra case", act: 0, secs: 25, script: [
+    "صباح الخير. نحن أربعة طلبة، ولهذا المشروع لعبنا دور فريق استشارات في البيانات.",
+    "زبوننا اسمه «صحراء»: منصة بث أفلام ومسلسلات في العالم العربي. الشركة خيالية، لكن المشكلة التي سنحكيها حقيقية جداً.",
   ] },
-  { id: "call", act: 0, secs: 45, notes: [
-    "It started with a message from Sahra's head of strategy, on a Sunday night.",
-    "Read the three questions slowly. Everything we built exists to answer them.",
-    "Point: they have plenty of data. What they do not have is one version of the truth.",
+  { id: "call", title: "It started with a message", act: 0, secs: 45, script: [
+    "بدأت القصة برسالة وصلتنا مساء أحد، من مديرة الاستراتيجية في صحراء.",
+    "تقول: المالية لها أرقامها، والتسويق له أرقامه، والعمليات لها أرقامها، ولا أحد يتفق مع الآخر. وقبل رمضان القادم نريد أجوبة نثق بها.",
+    "ثم طرحت ثلاثة أسئلة. (اقرأها ببطء) لماذا يلغي كثيرون اشتراكهم مباشرة بعد العيد؟ كم كلّفنا عطل القاهرة فعلاً؟ وأي المسلسلات تستحق ما ندفعه فيها؟",
+    "لاحظوا: صحراء لا ينقصها البيانات. ينقصها نسخة واحدة من الحقيقة. وكل ما بنيناه موجود للإجابة عن هذه الأسئلة الثلاثة.",
   ] },
-  { id: "market", act: 0, secs: 40, notes: [
-    "22 markets, from Rabat to Muscat. The numbers are live from our warehouse right now.",
-    "Three years of history, so three Ramadans to compare. Hand over to Tayeb.",
+  { id: "market", title: "Sahra, in numbers", act: 0, secs: 40, script: [
+    "لنتعرف على الزبون. صحراء تعمل في اثنتين وعشرين دولة، من الرباط إلى مسقط. كل نقطة على الخريطة عاصمة.",
+    "هذه الأرقام ليست مكتوبة يدوياً في العرض: إنها تُقرأ الآن مباشرة من المستودع الذي بنيناه. عدد المشتركين اليوم، وعدد جلسات المشاهدة المسجلة.",
+    "ولدينا ثلاث سنوات من التاريخ، أي ثلاثة رمضانات نستطيع مقارنتها. والآن أترك الكلمة للطيب، ليريكم ماذا وجدنا عندما فتحنا البيانات.",
   ] },
-  { id: "sources", act: 1, secs: 40, notes: [
-    "Six systems, six teams, six formats. Each card is one source we received.",
-    "In the textbook this is the data sources layer: we copy everything as-is into a staging area first.",
+
+  // ───────── Act II · Tayeb ─────────
+  { id: "sources", title: "Six sources, six formats", act: 1, secs: 40, script: [
+    "شكراً نذير. أول شيء فعلناه هو أننا فتحنا كل الأدراج.",
+    "وجدنا ستة أنظمة، بنتها ستة فرق، بستة صيغ مختلفة: نظام الزبائن، الفوترة، مشغّل الفيديو، شبكة الخوادم، العمليات، والكتالوغ.",
+    "لم يضعها أحد جنباً إلى جنب من قبل. في لغة المقرر هذه هي «مصادر البيانات»، وأول خطوة هي نسخها كما هي، دون أي تعديل، في منطقة تحضير اسمها staging.",
   ] },
-  { id: "spellings", act: 1, secs: 45, notes: [
-    "The same country is written many ways: French, Arabic, codes, capitals, typos.",
-    "Other surprises: amounts with a comma, city names with stray spaces, sessions sent twice, negative watch times.",
-    "If we just added these up, every report would be wrong in a different way.",
+  { id: "spellings", title: "Many ways to write 22 countries", act: 1, secs: 45, script: [
+    "وعندما نظرنا داخلها، وجدنا هذا: البلد نفسه مكتوب بطرق كثيرة. الجزائر مثلاً كُتبت بالفرنسية، وبالعربية، وبالرمز، وباسم العاصمة، وبأخطاء إملائية.",
+    "(انتظر حتى تتجمع الكتابات في رمز DZ) كل هذه الكتابات يجب أن تصبح رمزاً واحداً.",
+    "ومفاجآت أخرى: مبالغ مكتوبة بفاصلة بدل النقطة، أسماء مدن بمسافات زائدة، جلسات مشاهدة أُرسلت مرتين، وفيلم شوهد لمدة سالب ثلاث دقائق.",
+    "لو جمعنا هذه البيانات كما هي، لكان كل تقرير خاطئاً بطريقة مختلفة. هذا ما يسميه المقرر جودة البيانات.",
   ] },
-  { id: "filter", act: 1, secs: 45, notes: [
-    "So we wrote the ETL in PL/pgSQL, inside PostgreSQL: extract, transform, load.",
-    "Key idea: nothing disappears silently. Every refused row is stored with its reason, so someone can fix the source.",
-    "Hand over to Ahmed.",
+  { id: "filter", title: "A filter that keeps what it refuses", act: 1, secs: 45, script: [
+    "الحل كان مرشّحاً: عملية ETL، أي استخراج ثم تحويل ثم تحميل، كتبناها بلغة PL/pgSQL داخل PostgreSQL نفسه.",
+    "كل سطر يدخل يُفحص: نصحح نوعه، ننظفه، نربطه ببلده ومدينته وزبونه والعمل الذي شاهده. السطور السليمة، بالأخضر، تمر إلى المستودع.",
+    "والفكرة الأهم: لا شيء يختفي في صمت. كل سطر مرفوض، بالأحمر، نحتفظ به مع سبب رفضه، حتى يستطيع شخص ما إصلاح المصدر.",
+    "والآن يكمل أحمد ليريكم البيت الذي بنيناه لهذه البيانات.",
   ] },
-  { id: "pipeline", act: 2, secs: 35, notes: [
-    "Think of it as a building: loading dock, sorting room, library, ready shelves, shop window.",
-    "Data moves only to the right. Each step writes a log line, so we can always say where a number came from.",
+
+  // ───────── Act III · Ahmed ─────────
+  { id: "pipeline", title: "The house we built", act: 2, secs: 35, script: [
+    "شكراً الطيب. تخيلوا المستودع كمبنى من خمس غرف.",
+    "رصيف التحميل حيث يصل كل شيء كنص خام، ثم غرفة الفرز وهي الـETL، ثم المكتبة وهي المستودع بنموذج واحد مشترك، ثم الرفوف الجاهزة وهي data marts، وأخيراً الواجهة: لوحة القيادة والمساعد والبوت.",
+    "البيانات تتحرك في اتجاه واحد فقط، وكل خطوة تترك أثراً في سجل. لذلك نستطيع دائماً أن نقول من أين جاء أي رقم.",
   ] },
-  { id: "constellation", act: 2, secs: 45, notes: [
-    "Facts are events: a session, a payment, an incident. Dimensions describe them: when, where, who, what.",
-    "Five fact tables share the same dimensions. That is a constellation schema.",
-    "Because they share 'date' and 'geography', finance and audience finally talk about the same day and the same country.",
+  { id: "constellation", title: "Five facts, ten dimensions", act: 2, secs: 45, script: [
+    "في قلب المستودع نموذج بسيط. الحقيقة، أو fact، هي شيء حدث: جلسة مشاهدة، دفعة، ساعة عمل لخادم، عطل، أو يوم اشتراكات.",
+    "والبُعد، أو dimension، هو ما يصف هذا الحدث: متى، أين، من، ماذا، وعلى أي جهاز.",
+    "لدينا خمس جداول حقائق تتشارك نفس الأبعاد، وهذا ما يسمى مخطط الكوكبة، constellation schema.",
+    "ولأنها تتشارك بُعد التاريخ وبُعد الجغرافيا، صار المالية والجمهور يتكلمان أخيراً عن نفس اليوم ونفس البلد.",
   ] },
-  { id: "fast", act: 2, secs: 30, notes: [
-    "The dashboard never reads millions of sessions when you open a page.",
-    "Materialized views store the answer in advance; they are refreshed after every load.",
+  { id: "fast", title: "Answers prepared in advance", act: 2, secs: 30, script: [
+    "لوحة القيادة لا تقرأ ملايين الجلسات في كل مرة تفتحون فيها صفحة.",
+    "بدون تحضير، رسم بياني شهري واحد يقرأ كل هذه الجلسات. مع العروض المادية، materialized views، نحفظ الجواب مسبقاً في بضعة آلاف من الأسطر، ونحدّثه بعد كل تحميل.",
+    "النتيجة: عدد أسطر نقرؤها أقل بمئات المرات.",
   ] },
-  { id: "drawers", act: 2, secs: 25, notes: [
-    "The biggest table is split by month: range partitioning. A question about one day opens one drawer.",
-    "BRIN indexes summarise each block of dates in a few kilobytes.",
+  { id: "drawers", title: "One drawer per month", act: 2, secs: 25, script: [
+    "أكبر جدول عندنا مقسّم حسب الشهر: هذا هو التقسيم بالمجال، range partitioning.",
+    "سؤال عن يوم واحد يفتح درجاً واحداً، وليس الخزانة كلها. وفهارس BRIN تلخّص كل كتلة من التواريخ في بضعة كيلوبايتات فقط.",
   ] },
-  { id: "rules", act: 2, secs: 35, notes: [
-    "Last design rule, and the one people get wrong most: not every number can be added.",
-    "Additive, semi-additive, non-additive. The warehouse stores these rules in a catalogue, and our AI assistant reads it.",
-    "Hand over to Afif.",
+  { id: "rules", title: "Some numbers must never be added", act: 2, secs: 35, script: [
+    "آخر قاعدة في التصميم، وهي التي يخطئ فيها أغلب الناس: ليس كل رقم قابلاً للجمع.",
+    "ساعات المشاهدة تُجمع كما تشاؤون. المشتركون يُجمعون عبر الدول، لكن ليس عبر الأيام: مشتركو الاثنين زائد مشتركي الثلاثاء ليسوا ضعف عدد الناس. ونسبة الإكمال لا تُجمع أبداً.",
+    "المستودع يكتب هذه القواعد في كتالوغ، ومساعدنا الذكي يقرؤه، فيرفض جمعاً خاطئاً بدل أن يجيب عنه. والآن عفيف سيريكم ماذا قالت البيانات.",
   ] },
-  { id: "ramadan", act: 3, secs: 35, notes: [
-    "Three years of daily viewing. Each gold dot is a Ramadan week.",
-    "The client suspected Ramadan mattered. The data says how much.",
+
+  // ───────── Act IV · Afif ─────────
+  { id: "ramadan", title: "Ramadan is Sahra's prime time", act: 3, secs: 35, script: [
+    "شكراً أحمد. هذه ثلاث سنوات من المشاهدة، أسبوعاً بأسبوع. كل نقطة ذهبية أسبوع من رمضان.",
+    "الزبون كان يشك أن رمضان مهم. البيانات تقول كم هو مهم: الجلسات اليومية في رمضان تتضاعف بالرقم الذي ترونه مقارنة بيوم عادي.",
   ] },
-  { id: "iftar", act: 3, secs: 30, notes: [
-    "Hour by hour: at Iftar, viewing almost stops; after Taraweeh, it explodes.",
-    "Practical consequence: release episodes and schedule servers for 21:00, not 18:00.",
+  { id: "iftar", title: "At sunset, Sahra goes quiet", act: 3, secs: 30, script: [
+    "لننظر الآن ساعة بساعة. عند الإفطار، المشاهدة تكاد تتوقف: الشمس تغيب والعائلة على المائدة.",
+    "ثم بعد التراويح، تنفجر المشاهدة حتى منتصف الليل.",
+    "النتيجة العملية: نشر الحلقات الجديدة وتجهيز الخوادم يجب أن يكون على الساعة التاسعة ليلاً، وليس السادسة مساءً.",
   ] },
-  { id: "eid", act: 3, secs: 35, notes: [
-    "This answers the first question of the message: why do people cancel after Eid?",
-    "They subscribed for the Ramadan series. When it ends, they leave. The offer has to come before, not after.",
+  { id: "eid", title: "They came for Ramadan, they leave with Eid", act: 3, secs: 35, script: [
+    "وهنا الجواب عن السؤال الأول في الرسالة: لماذا يلغي الناس اشتراكهم بعد العيد؟",
+    "هذه الإلغاءات الطوعية يوماً بيوم حول عيد الفطر. انظروا إلى أسبوع العيد بالأحمر.",
+    "اشتركوا من أجل مسلسلات رمضان، وعندما انتهت غادروا. لذلك نصيحتنا: عرض الاحتفاظ بالمشترك يجب أن يأتي في آخر ليلة من رمضان، وليس بعد العيد.",
   ] },
-  { id: "outage", act: 3, secs: 30, notes: [
-    "Second question: what did the Cairo outage cost? The incident fact table tracks it from start to detection to fix.",
-    "It happened during a season finale, the worst possible moment.",
+  { id: "outage", title: "The night a Cairo server went dark", act: 3, secs: 30, script: [
+    "السؤال الثاني: كم كلّف عطل القاهرة؟ جدول حقائق الأعطال يتتبع كل عطل من بدايته إلى اكتشافه إلى إصلاحه.",
+    "خادم في القاهرة سقط خلال حلقة ختام موسم، في أسوأ لحظة ممكنة. هذا عدد الزبائن المتأثرين، وهذا الدخل الشهري المعرّض للخطر.",
+    "والأهم: الدقائق التي مرت قبل أن يلاحظ أحد، والدقائق حتى الإصلاح.",
   ] },
-  { id: "quiet", act: 3, secs: 40, notes: [
-    "Third question, and two more nobody asked: carrier billing in Algeria, the Android TV update, and titles that cost a lot and nobody watches.",
-    "Hand back to Nadir.",
+  { id: "quiet", title: "Three quieter problems", act: 3, secs: 40, script: [
+    "والسؤال الثالث، ومعه مشكلتان لم يسأل عنهما أحد.",
+    "أولاً، الدفع عبر شركات الهاتف في الجزائر: نسبة كبيرة فشلت في الذروة. هؤلاء لم يختاروا المغادرة أصلاً.",
+    "ثانياً، تطبيق Android TV في نسخته 5.2: الفيديو يحتاج ثوانٍ طويلة ليبدأ، والمشاهدون يكملون أقل.",
+    "وثالثاً، عناوين «زومبي»: رخص دفعنا فيها مبالغ كبيرة، ولم يشاهدها أحد تقريباً. أعيد الكلمة لنذير.",
   ] },
-  { id: "handover", act: 4, secs: 30, notes: [
-    "Everything we built, Sahra can use without us: a dashboard, an assistant that answers in Arabic, an MCP connector, and a Telegram bot.",
+
+  // ───────── Act V · Nadir ─────────
+  { id: "handover", title: "We gave Sahra its data back", act: 4, secs: 30, script: [
+    "شكراً عفيف. كل ما بنيناه، تستطيع صحراء استعماله بدوننا.",
+    "لوحة قيادة من سبع صفحات، كل رقم فيها يفتح استعلام SQL الذي أنتجه. مساعد اسمه «اسأل صحراء» يجيب بالعربية والفرنسية والإنجليزية. موصل MCP لأي مساعد ذكاء اصطناعي. وبوت تيليغرام يرسل ملخصاً كل صباح.",
   ] },
-  { id: "live", act: 4, secs: 200, notes: [
-    "Open the site in a new tab. Suggested path, about three minutes:",
-    "1. Overview: today's numbers and the six stories. Click 'SQL' on one card to show the query behind it.",
-    "2. Map: rotate the globe, play the months.",
-    "3. Ask Sahra: ask in Arabic, for example «كم عدد المشتركين في الجزائر؟». Show the SQL it wrote.",
-    "4. Under the hood: the X-Ray, run one question both ways.",
-    "5. Lab: Chaos Mode, unleash chaos and watch the ETL refuse the bad rows.",
-    "Come back to this tab and press →.",
+  { id: "live", title: "Live: the dashboard", act: 4, secs: 200, cue: "اضغط على الرابط: يفتح الموقع في تبويب جديد. بعد العرض ارجع لهذا التبويب واضغط →", script: [
+    "والآن لنفتحه مباشرة. نفس المستودع أنتج كل رقم رأيتموه في هذا العرض.",
+    "١. الصفحة الرئيسية: أرقام اليوم والقصص الست. نضغط على SQL في إحدى البطاقات لنرى الاستعلام وراءها.",
+    "٢. الخريطة: ندير الكرة الأرضية ونشغّل الأشهر.",
+    "٣. اسأل صحراء: نسأل بالعربية، مثلاً «كم عدد المشتركين في الجزائر؟»، ونرى الـSQL الذي كتبه.",
+    "٤. تحت الغطاء: الأشعة السينية، نشغّل سؤالاً واحداً بالطريقتين ونقارن السرعة.",
+    "٥. المختبر: وضع الفوضى. نطلق بيانات فاسدة ونرى الـETL يرفضها ويسجّل السبب.",
   ] },
-  { id: "monday", act: 4, secs: 30, notes: [
-    "Three things Sahra can do on Monday morning, each traceable to a query.",
+  { id: "monday", title: "What Sahra can do on Monday", act: 4, secs: 30, script: [
+    "لنختم بثلاثة أشياء تستطيع صحراء فعلها صباح الاثنين القادم.",
+    "نقل عرض الاحتفاظ إلى آخر ليلة من رمضان. إعادة محاولة الدفعات الفاشلة في الجزائر قبل اعتبارها إلغاءً. وإصلاح Android TV وإعادة التفاوض على رخص العناوين التي لا يشاهدها أحد.",
+    "وكل توصية مربوطة باستعلام يستطيع أي شخص إعادة تشغيله.",
   ] },
-  { id: "thanks", act: 4, secs: 10, notes: ["Thank you. We are happy to take your questions."] },
+  { id: "thanks", title: "Thank you", act: 4, secs: 10, script: ["شكراً لكم. يسعدنا أن نجيب عن أسئلتكم."] },
 ];

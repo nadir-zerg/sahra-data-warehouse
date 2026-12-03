@@ -4,6 +4,11 @@ import { getAsOf, getDaily, getStories } from "@/lib/queries";
 import { getClock, getEidWave } from "@/lib/audience";
 import { getWarehouse } from "@/lib/warehouse";
 import { arabWorldShapes, MAP_H, MAP_W } from "@/lib/geo";
+import { Instrument_Sans, Newsreader } from "next/font/google";
+
+// a newspaper serif for the headlines, a warm sans for the rest: both keep sturdy strokes on a projector
+const serif = Newsreader({ variable: "--font-deck-serif", subsets: ["latin"], weight: ["400", "500"], style: ["normal"] });
+const sans = Instrument_Sans({ variable: "--font-deck-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata = { title: "The Sahra case · Presentation" };
 
@@ -38,7 +43,7 @@ async function PresentationPage() {
   const eidDays = eid.filter((e) => e.yr === yr && e.off >= -21 && e.off <= 21).map((e) => ({ off: e.off, churn: e.churn, ramadan: e.ramadan }));
 
   const spellings = [...w.spellings].filter((s) => s.code).sort((a, b) => b.n - a.n);
-  const dz = spellings.filter((s) => s.code === "DZ").map((s) => s.raw);
+  const dz = spellings.filter((s) => s.code === "DZ" && s.raw.trim().toUpperCase() !== "DZ").map((s) => s.raw);
 
   const data: DeckData = {
     asOf: asOf.date,
@@ -67,7 +72,7 @@ async function PresentationPage() {
     mapW: MAP_W,
     mapH: MAP_H,
   };
-  return <Deck data={data} />;
+  return <div className={`${serif.variable} ${sans.variable}`}><Deck data={data} /></div>;
 }
 
 export default withWarehouse(PresentationPage);
