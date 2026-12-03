@@ -3,7 +3,7 @@
 Sahra's warehouse is also a remote **MCP server**, so any MCP client (Claude Desktop, Claude Code, claude.ai, Cursor) can query it directly.
 
 - **URL:** `https://sahra-seen-chart.vercel.app/api/mcp` (Streamable HTTP, stateless)
-- **Auth:** the `MCP_TOKEN` from `sahra/.env`, sent as `Authorization: Bearer <token>`, or as `?key=<token>` for clients that cannot send headers.
+- **Auth:** the `MCP_TOKEN` from `sahra/.env`, sent as `Authorization: Bearer <token>` or `?key=<token>`. The key is shown on the public **/connect** page so anyone can connect; rotate it after the defense (new value in `.env` and on Vercel, then redeploy).
 - **No AI runs on the server.** The client's model writes the SQL; the warehouse checks it and runs it read-only.
 
 ## Tools (all read-only)

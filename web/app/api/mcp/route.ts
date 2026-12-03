@@ -17,7 +17,7 @@ function authorized(req: Request) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// a light per-instance limit: 120 calls a minute per address
+// a light per-instance limit: 60 calls a minute per address (the key is public on /connect)
 const hits = new Map<string, number[]>();
 function limited(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -25,7 +25,7 @@ function limited(req: Request) {
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
   recent.push(now);
   hits.set(ip, recent);
-  return recent.length > 120;
+  return recent.length > 60;
 }
 
 const rpcError = (status: number, message: string) =>
