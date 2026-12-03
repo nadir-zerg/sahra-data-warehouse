@@ -1,7 +1,7 @@
 # Sahra · Seen Chart (س) — أين وصلنا؟ (3 ديسمبر 2026)
 
 > التسليم: 8 ديسمبر. الرابط المباشر: https://sahra-seen-chart.vercel.app
-> هذا الملف ثلاثة أجزاء: (1) التقدّم، (2) شرح كل صفحة، (3) كل درس من المقياس وكيف طبّقناه، مع أرقام السرعة التي سيُحاسَب عليها المشروع.
+> هذا الملف ثلاثة أجزاء: (1) التقدّم، (2) شرح كل صفحة، (3) كل درس من ملفات الأستاذ وكيف طبّقناه، وما ينقص، مع أرقام السرعة التي سيُحاسَب عليها المشروع.
 
 ---
 
@@ -50,110 +50,128 @@
 
 ---
 
-## 3. الدروس وكيف طبّقناها
+## 3. الدروس وكيف طبّقناها (حسب ملفات الأستاذ)
 
-> رتّبتها حسب البرنامج المعتاد لمقياس Data Warehouse & OLAP. **أرسل لي قائمة دروس الأستاذ** لأطابقها درساً بدرس وأضيف ما قد ينقص.
+> المصادر: الفصل 1 «Decision Support»، الفصل 2 «Warehouse Architecture»، الفصل 3 «Multidimensional Modeling»، TP1، PW3.
+> الأستاذ يعمل بـ **Oracle 19c**، ونحن نعمل بـ **PostgreSQL 18**. لكل أمر Oracle في الدروس كتبتُ ما يقابله عندنا، لأن اللجنة ستسأل عن هذا.
 
-### الدرس 1 — لماذا مستودع بيانات؟ (OLTP مقابل OLAP) + معيار السرعة
+### الفصل 1 — Introduction to Decision Support Systems
 
-- **القاعدة:** المستودع موجّه للموضوع، متكامل، تاريخي (time-variant)، وغير متطاير (non-volatile). ويُقيَّم المشروع على **أسرع استجابة للطلب**.
-- **التطبيق:** المصادر (CRM، الفوترة، المشغّل، CDN، العمليات، الكتالوج) نُسخت كما هي ثم دُمجت في نموذج واحد. المستودع لا يُعدَّل يدوياً، بل يُعاد تحميله فقط بإجراء ETL. التاريخ محفوظ (3 سنوات يومياً + SCD2 للعملاء).
-- **السرعة — أرقام مقيسة على نفس الجهاز (2.4 مليون جلسة):**
-
-| السؤال | الطريقة البطيئة | الطريقة المحسّنة | الربح |
-|---|---|---|---|
-| ساعات المشاهدة لكل بلد وشهر | من جدول الحقائق مباشرة: **713 ms** | من الـ materialized view: **0.43 ms** | **≈ 1,660×** |
-| جلسات يوم واحد (ليلة عطل القاهرة) | فلتر على عمود عادي (يفتح الأقسام الـ 44): **201.6 ms** | فلتر على مفتاح التقسيم (يفتح قسماً واحداً): **4.9 ms** | **≈ 41×** |
-| منحنى ثلاث سنوات للمؤشرات اليومية | — | mv_daily_kpi: **1.5 ms** | — |
-
-وفي الموقع الحي: كل صفحة تصل في **0.4 – 1.2 ث** (منها الشبكة)، لأن النتائج محفوظة في cache ساعة كاملة، والخادم والقاعدة في نفس المدينة (فرانكفورت).
-
-### الدرس 2 — معمارية المستودع (Kimball / Inmon، الطبقات)
-
-- **القاعدة:** فصل منطقة التحضير عن المستودع وعن طبقة العرض (data marts).
-- **التطبيق:** أربعة مخططات في قاعدة واحدة، والبيانات تتحرك في اتجاه واحد: `staging` (نسخ خام، كل الأعمدة نص) ← `etl` (إجراءات PL/pgSQL) ← `dw` (النموذج البُعدي) ← `mart` (8 materialized views). اتّبعنا منهج **Kimball** (bottom-up، نموذج بُعدي وأبعاد مشتركة).
-
-### الدرس 3 — النمذجة البُعدية: star، snowflake، constellation
-
-- **القاعدة:** نعلن الـ **grain** أولاً، ثم الأبعاد، ثم المقاييس. عدة جداول حقائق تتشارك الأبعاد = **fact constellation**.
-- **التطبيق:** 5 جداول حقائق و10 أبعاد، كل جدول بـ grain معلن:
-  - `fact_viewing`: صف لكل جلسة تشغيل
-  - `fact_payment`: صف لكل محاولة دفع
-  - `fact_subscription_daily`: صف لكل يوم × خطة × مدينة
-  - `fact_server_health`: صف لكل ساعة × خادم
-  - `fact_incident`: صف لكل حادث
-- لماذا star وليس snowflake؟ لأن الأبعاد صغيرة، وstar يعني joins أقل، أي سرعة أكبر.
-
-### الدرس 4 — أنواع جداول الحقائق والمقاييس
-
-- **القاعدة:** ثلاثة أنواع (transaction، periodic snapshot، accumulating snapshot)، وثلاث درجات للمقاييس (additive، semi-additive، non-additive).
-- **التطبيق:**
-  - **Transaction:** fact_viewing وfact_payment.
-  - **Periodic snapshot:** fact_subscription_daily وfact_server_health.
-  - **Accumulating snapshot:** fact_incident، بثلاث تواريخ (بدأ، اكتُشف، حُلّ)، ومنها MTTD وMTTR.
-  - **كتالوج المقاييس** `dw.measure_catalog` يحدد لكل مقياس درجة جمعه:
-    - الساعات والجلسات تُجمع.
-    - عدد المشتركين وMRR لا يُجمعان عبر الزمن (نأخذ آخر يوم).
-    - النِّسب وعدد المشاهدين المتمايزين لا تُجمع أبداً.
-  - الـ chatbot يطبّق هذه القاعدة آلياً: «حارس الجمع» يرفض أي استعلام يجمع مقياساً غير قابل للجمع.
-
-### الدرس 5 — الأبعاد
-
-- **مفاتيح بديلة (surrogate keys):** كل بُعد له مفتاح رقمي مستقل عن مفتاح المصدر.
-- **بُعد التاريخ:** `dim_date` بالتقويمين الميلادي **والهجري**: رمضان، يوم رمضان، العيد، المناسبات. هذا ما يجعل ساعة رمضان وموجة العيد ممكنتين.
-- **Role-playing:** `dim_date` يلعب ثلاثة أدوار في fact_incident (بداية، اكتشاف، حل).
-- **SCD النوع 2:** `dim_customer` يحفظ نسخة جديدة عند تغيّر مدينة العميل (valid_from، valid_to، is_current)، فتُنسب كل جلسة لمدينة العميل وقت المشاهدة.
-- **Conformed dimensions:** نفس dim_date وdim_geography وdim_plan تخدم كل الحقائق، لذا يمكن مقارنة المشاهدة بالإيراد على نفس المحاور.
-- **العضو المجهول:** geo_key = 0 لمن لا تُعرف مدينته، بدل حذف الصف.
-
-### الدرس 6 — ETL (الاستخراج، التحويل، التحميل)
-
-- **القاعدة:** تنظيف، توحيد، رفض مع التتبّع، ثم تحميل الأبعاد قبل الحقائق.
-- **التطبيق** (`warehouse/sql/03_etl.sql`):
-  - **الاستخراج:** `COPY` لـ 15 ملف CSV إلى staging، فيها 3.88 مليون صف.
-  - **التنظيف:**
-    - 49 طريقة كتابة مختلفة للبلدان وُحّدت إلى رمز ISO.
-    - 6,334 مبلغاً بفاصلة عشرية (`12,5`).
-    - 5,324 اسم مدينة غير منسّق.
-    - التحويل إلى الدولار بسعر صرف اليوم.
-  - **الرفض:** 11,130 صفاً غير صالح لم تُحذف بصمت، بل حُفظت في `etl.rejects` مع السبب ونسخة الصف الأصلي.
-  - **الترتيب:** الأبعاد أولاً، ثم الحقائق التي تبحث عن المفاتيح البديلة، ثم الفهارس والـ MViews.
-  - **التتبّع:** كل تشغيل يُسجَّل في `etl.load_run` و`etl.load_log` (عدد الصفوف المقروءة والمحمّلة والمرفوضة والمدة). صفحة Under the hood تعرضه كمخطط Gantt.
-  - **Window functions في الـ ETL:** `lead()` لحساب valid_to في SCD2، و`row_number()` لإزالة التكرار، و`sum() OVER` لبناء snapshot المشتركين اليومي من الأحداث.
-
-### الدرس 7 — عمليات OLAP
-
-| العملية | أين في الداشبورد |
+| ما قاله الدرس | كيف طبّقناه |
 |---|---|
-| **Roll-up** | يوم ← شهر ← سنة في المنحنيات؛ `mv_geo_rollup` مبني بـ `GROUP BY ROLLUP (region, country, city)` |
-| **Drill-down** | الخريطة: المنطقة ← البلد ← المدينة |
-| **Slice** | تثبيت بُعد واحد: «رمضان فقط»، «Android TV فقط» |
-| **Dice** | عدة شروط معاً: بلد × وسيلة دفع × شهر في Finance |
+| **دورة القرار عند Simon:** Intelligence ← Design ← Choice ← Evaluation | هي هيكل العرض نفسه. Overview والخريطة = **Intelligence** (أين المشكلة؟). What-If (قادم) = **Design** (بدائل). القرار = **Choice**. موجة العيد ومنحنى ما بعد العرض = **Evaluation** |
+| **مثال الدرس: قرار الاحتفاظ بالعملاء (retention)** | نفس قصتنا تماماً: «بعد العيد يغادرون». الإلغاءات ×3.2 في 12 يوماً بعد العيد، فأيّ شريحة نستهدف بعرض؟ |
+| **«أكثر بيانات لا يعني أفضل» (relevance filter)** | كل صفحة تجيب عن سؤال واحد لمسؤول واحد، وليست مكبّاً للأرقام |
+| **مستخدمون مختلفون يحتاجون رؤية مشتركة** + **Distribution: role-based views** | صفحة لكل دور: CEO (Overview، Map)، المحتوى (Audience)، التقنيون (Operations)، المالية (Finance) |
+| **4 وظائف: Collection, Integration, Distribution, Presentation** + Administration | Collection = staging؛ Integration = etl ← dw؛ Distribution = marts لكل صفحة؛ Presentation = الداشبورد؛ Administration = `etl.load_run` و`load_log` |
+| **المصادر غير المتجانسة** (نفس المعلومة بأشكال مختلفة: `003` و`3`، تواريخ بصيغتين) | البلد مكتوب بـ 49 طريقة ووُحّد إلى رمز ISO؛ مبالغ بفاصلة عشرية `12,5`؛ مدن غير منسّقة؛ 22 عملة حُوّلت إلى الدولار |
+| **Metadata = المعجم المشترك (data catalog)** | `dw.measure_catalog` (كل مقياس: تعريفه، وحدته، درجة جمعه) + صفحة Under the hood + الطبقة الدلالية للـ chatbot |
+| **الخصائص الست:** subject-oriented, integrated, time-variant, non-volatile, summarized, queryable | موضوعات لا تطبيقات (مشاهدة، دفع، اشتراك، خوادم، حوادث)؛ 3 سنوات يومياً + SCD2؛ يُعاد التحميل بالـ ETL فقط؛ 8 MViews ملخّصة؛ X-Ray والـ chatbot للاستعلام |
+| **«لا تجمع عدد الموظفين عبر الأشهر» (headcount)** | عدد المشتركين وMRR شبه قابلين للجمع: نأخذ آخر يوم، وحارس الـ chatbot يرفض جمعها عبر الزمن |
+| **المكعب، الشريحة، الـ pivot، المجاميع «if additive»، الهرميات** | انظر عمليات OLAP في الفصل 3 |
+| **OLTP مقابل OLAP** | المصادر (CRM، الفوترة، المشغّل) = OLTP؛ مستودعنا = OLAP: تاريخي، ملخّص، للقراءة فقط بين التحميلات |
+| **12 قاعدة Codd لـ OLAP** (منها *Reporting performance*) | السرعة مقيسة في الجدول أدناه. Multi-user: موقع عام. Intuitive interaction: الخريطة والـ chatbot |
+
+### الفصل 2 — Architectures and Operation
+
+| ما قاله الدرس | كيف طبّقناه |
+|---|---|
+| **3 معماريات:** central warehouse، dependent marts، independent marts | **مستودع مركزي + marts تابعة (dependent)**: `dw` هو المستودع، و`mart` فيه 8 marts تُبنى منه. لم نختر independent marts لأن الدرس يحذّر من «أجوبة متناقضة» |
+| **ODS كمنطقة تحضير** (clean, merge, standardize, deduplicate) | مخطط `staging` = الـ ODS: نسخ خام، كل الأعمدة نص |
+| **Load manager / Warehouse manager / Query manager** | Load manager = `etl.run_full_load()`؛ Warehouse manager = `04_physical.sql` (فهارس) و`05_marts.sql` (ملخّصات) وANALYZE؛ Query manager = طبقة `lib/` في الموقع + الطبقة الدلالية |
+| **Detailed / lightly summarized / highly summarized** | تفصيلي = `dw.fact_*`؛ ملخّص خفيف = `mv_server_daily` و`mv_daily_kpi` (يومي)؛ ملخّص عالٍ = `mv_country_month` و`mv_geo_rollup` |
+| **التحويلات:** decode fields، convert units/dates، split، merge | توحيد رموز البلدان، تحويل العملات بسعر يومي، تحويل `12,5` إلى `12.5`، `initcap(trim(city))` |
+| **Entity resolution + سياسات التعارض** (Trust your friends / Keep up to date / Cry with the wolves) | إزالة تكرار الجلسات بـ `row_number() OVER (PARTITION BY session_id ORDER BY loaded_at)`: نحتفظ بالنسخة الأولى المحمّلة. جدول `etl.country_alias` يربط كل كتابة بالكيان نفسه |
+| **Full مقابل incremental extraction** و**3 أنماط تحميل** (initial، incremental، full refresh) | عندنا **initial load + full refresh** (`CALL etl.run_full_load()`). ⚠️ **التحميل التزايدي غير منفّذ**، انظر الاقتراحات |
+| **التحميل الأولي: عطّل الفهارس والمفاتيح الأجنبية ثم أعد بناءها** | هذا ما نفعله: `04_physical.sql` يُنفَّذ **بعد** التحميل الكبير (`etl.drop_physical()` ثم البيانات، ثم المفاتيح والفهارس) |
+| **قائمة التحقق:** وقت هادئ، جودة، **الأبعاد قبل الحقائق** | Gantt في Under the hood يُظهر الترتيب: الأبعاد أولاً، ثم الحقائق، ثم الفهارس والـ MViews؛ الجودة: `etl.rejects` (11,130 صفاً مع السبب) |
+| **Information delivery:** Reporting، OLAP، Data mining | Reporting = الصفحات؛ OLAP = الخريطة والفلاتر والـ chatbot؛ Data mining = «ما تقوله البيانات» (اكتشاف الأعمال الميتة، إصدار Android TV البطيء) |
+| **سؤال what-if من الدرس** («ماذا يحدث لو ارتفعت الأسعار 3.5%؟») | ميزة **What-If** المخطّطة هي هذا السؤال بالضبط على بياناتنا: «ماذا لو رفعنا سعر Premium 10%؟» |
+
+### الفصل 3 — Multidimensional Modeling
+
+**المفاهيم والنماذج**
+
+| ما قاله الدرس | كيف طبّقناه |
+|---|---|
+| **Fact، measure، dimension، parameter** (WHERE / GROUP BY / labels) | 5 facts، 21 مقياساً في الكتالوج، 10 أبعاد |
+| **Grain أولاً** (Exercise 1.1: «سطر واحد في الإيصال») | لكل جدول grain معلن: جلسة تشغيل، محاولة دفع، يوم × خطة × مدينة، ساعة × خادم، حادث |
+| **Hierarchies (finer than)، multiple hierarchies** | dim_date فيه **3 هرميات**: يوم ← شهر ← سنة، يوم ← أسبوع، والهجري يوم ← شهر هجري ← سنة هجرية. dim_geography: مدينة ← بلد ← منطقة |
+| **Degenerate dimension** (رقم الإيصال في الحقيقة دون جدول) | `session_id` في fact_viewing، `payment_id` في fact_payment، `incident_id` في fact_incident |
+| **Junk dimension** (Exercise 3.2) | ⚠️ غير مستعمل؛ المرشّح: `status`، `is_renewal`، `attempt_no` في fact_payment |
+| **Role-playing dates** (Exercise 1.5: order/picked/delivered) | `fact_incident`: بداية، اكتشاف، حل ← نفس dim_date ثلاث مرات، ومنها MTTD وMTTR. وهو أيضاً **accumulating snapshot** مثل Exercise 1.5 |
+| **Surrogate keys إلزامية** (أسرع 3×، SCD2، عزل المصادر) | كل بُعد بمفتاح `int`/`smallint`؛ مفتاح التاريخ `YYYYMMDD` كما في Solution 3.1 |
+| **SCD Type 2** (Valid_From، Valid_To في Dim_Guest) | `dim_customer`: `valid_from`، `valid_to`، `is_current`، `version` عند تغيّر المدينة |
+| **Star / Snowflake / Constellation** + جدول المقارنة | **Constellation** (5 حقائق) بأبعاد **star** (غير منظَّمة). Solution 2.4: «Star wins decisively». أبعادنا صغيرة (أكبرها 62k صف) فلا مبرّر للـ snowflake |
+| **Conformed dimensions + drill-across** («لا تربط حقيقتين مباشرة، اجمع كل واحدة ثم FULL OUTER JOIN») | `mart.mv_country_month` يطبّق هذا حرفياً: كل حقيقة تُجمع وحدها حسب (شهر، بلد)، ثم الربط على المفاتيح المشتركة |
+| **Additivity:** additive / semi-additive / non-additive + جدول القرار | `dw.measure_catalog` يحدد الدرجة والأبعاد الممنوعة لكل مقياس. فخّ «Drop Call Rate» في Solution 1.3 = نسبة الأخطاء ونسبة الإكمال عندنا: نعيد حسابها مرجّحة، والـ chatbot يرفض جمعها |
+| **Bank balance across 30 days = خطأ** (Solution 1.4) | MRR وعدد المشتركين: «آخر يوم» أو متوسط الأيام، كما في الدرس بالضبط |
+
+**OLAP: العمليات والمعماريات**
+
+| العملية | أين |
+|---|---|
+| **Roll-up / Drill-down** | المنحنيات يوم ← شهر ← سنة؛ `mv_geo_rollup` بـ `GROUP BY ROLLUP (region, country, city)`؛ الخريطة: بلدان ومدن |
+| **Slice** | «رمضان فقط»، «Android TV فقط» |
+| **Dice** | بلد × وسيلة دفع × شهر في Finance |
 | **Pivot** | ساعة رمضان وجدول الحرارة: يوم الأسبوع × الساعة |
 
-- **نوع الخادم:** **ROLAP** (OLAP فوق جداول علائقية)، والـ materialized views تقوم مقام المكعبات المحسوبة مسبقاً، فالنتيجة قريبة من **HOLAP**.
+- **ROLAP / MOLAP / HOLAP:** نحن **ROLAP** (جداول علائقية star). الـ MViews تلعب دور الملخّصات المحسوبة مسبقاً، فالنتيجة تشبه **HOLAP** (Solution 3.5): ملخّصات سريعة للوحات المدير، وتفاصيل في جداول الحقائق.
+- **حسابات MOLAP** (العنوان الخطي، sparsity): لم نطبّقها لأننا لسنا MOLAP. مثال على sparsity عندنا: 44 شهراً × 57 مدينة × 1,290 عملاً × 40 جهازاً ≈ 129 مليون خلية ممكنة، المملوء منها أقل بكثير. ROLAP لا يخزّن الخلايا الفارغة، وهذه ميزته حسب جدول المقارنة في الدرس.
 
-### الدرس 8 — التحسين الفيزيائي (الجزء الذي يُحاسَب عليه بالسرعة)
+**التحسين الفيزيائي (VLDB) — Oracle في الدرس ← PostgreSQL عندنا**
 
-| التقنية | ما فعلناه | الأثر المقيس |
+| تقنية الدرس (Oracle) | عندنا (PostgreSQL) | الأثر المقيس |
 |---|---|---|
-| **Materialized views (aggregate tables)** | 8 MViews فيها 39,894 صفاً تخدم كل الصفحات بدل 2.4 مليون | 713 ms ← 0.43 ms |
-| **Partitioning** | `fact_viewing` مقسّم حسب الشهر (44 قسماً، `PARTITION BY RANGE (date_key)`) | partition pruning: 201 ms ← 4.9 ms |
-| **فهارس B-tree** | على مفاتيح الأبعاد الأكثر استعمالاً (geo_key + date_key) | joins وفلاتر سريعة |
-| **فهارس BRIN** | على date_key في 3 جداول حقائق: صغيرة جداً (حوالي 1 MB مقابل 74 MB لـ B-tree) لأن البيانات تصل مرتبة زمنياً | مسح كتل أقل بتكلفة تخزين شبه معدومة |
-| **فهارس جزئية (partial)** | الأخطاء فقط (`WHERE error_key <> 0`)، والمدفوعات الفاشلة فقط | فهرس صغير لسؤال محدد |
-| **Bitmap index** | PostgreSQL لا يخزّن فهرس bitmap (Oracle يفعل)، لكنه يجمع فهارس B-tree وBRIN في **Bitmap Heap Scan** وقت التنفيذ (موثّق في `04_physical.sql`) | نفس الفكرة من الدرس |
-| **الإحصائيات** | `ANALYZE` بعد كل تحميل، كي يختار المحسّن الخطة الصحيحة | — |
-| **التحقق** | صفحة X-Ray تشغّل `EXPLAIN (ANALYZE, BUFFERS)` أمام اللجنة وتعرض الوقت والكتل والأقسام المفتوحة | دليل حي، لا مجرد كلام |
-| **على مستوى التطبيق** | cache لمدة ساعة، connection pool، الخادم والقاعدة في نفس المدينة | الصفحات 0.4 – 1.2 ث على الإنترنت |
+| `CREATE MATERIALIZED VIEW … ENABLE QUERY REWRITE` | 8 MViews فيها 39,894 صفاً بدل 2.4 مليون | **713 ms ← 0.43 ms** |
+| `REFRESH COMPLETE / FAST / ON DEMAND` | `REFRESH MATERIALIZED VIEW [CONCURRENTLY]` = COMPLETE ON DEMAND، عبر `etl.refresh_marts()` (لا يوجد FAST في PostgreSQL) | — |
+| **Query rewrite** التلقائي | ⚠️ لا يوجد في PostgreSQL. البديل: الموقع يقرأ الـ MViews **صراحةً**، والطبقة الدلالية تحوّل أسئلة الـ chatbot إلى الـ marts. هذا «rewrite» على مستوى التطبيق | — |
+| `CREATE DIMENSION … CHILD OF` (metadata للهرميات) | ⚠️ لا يوجد. الهرميات موجودة في أعمدة الأبعاد وموصوفة في الطبقة الدلالية | — |
+| `PARTITION BY RANGE` + **partition pruning** | `fact_viewing PARTITION BY RANGE (date_key)`، 44 قسماً شهرياً | **201 ms ← 4.9 ms** |
+| `PARTITION BY LIST` / composite range-list | ⚠️ غير مستعمل (ممكن: قسم حسب المنطقة داخل كل شهر) | — |
+| **B-tree index** (high cardinality) | على (geo_key, date_key) وغيرها | — |
+| **Bitmap index** (low cardinality) | PostgreSQL لا يخزّن فهرس bitmap، لكنه يبني **Bitmap Index Scan / BitmapAnd** وقت التنفيذ من فهارس B-tree وBRIN (موثّق في `04_physical.sql`). وأضفنا **BRIN** (حوالي 1 MB مقابل 74 MB لـ B-tree) | — |
+| **Bitmap join index** | لا يوجد. البديل: hash join مع أبعاد صغيرة + **partial index** (`WHERE error_key <> 0`) للسؤال المتكرر | partial index للأخطاء: 31 ms |
+| FK `RELY DISABLE NOVALIDATE` (لا تحقق أثناء التحميل الكبير) | المفاتيح الأجنبية تُضاف **بعد** التحميل. ⚠️ ما زلنا نتحقق منها بالكامل؛ المقابل الدقيق في PostgreSQL هو `NOT VALID` | — |
+| (خارج الدرس) cache التطبيق، connection pool، الخادم والقاعدة في نفس المدينة | `"use cache"` لساعة، Vercel وAiven في فرانكفورت | كل صفحة على الإنترنت في **0.4 – 1.2 ث** |
 
-### الدرس 9 — SQL للتحليل
+### TP1 — تجهيز المصدر وقياس الاستعلامات
 
-- `GROUP BY ROLLUP` في mv_geo_rollup.
-- `percentile_cont(0.95)` لزمن البدء في mv_device_quality.
-- `FILTER (WHERE …)` للإيراد الناجح فقط.
-- Window functions في الـ ETL.
-- **لم نستعمل بعد:** `CUBE` و`GROUPING SETS`. أقترح إضافة مثال `CUBE` واحد إلى X-Ray إن كانت في البرنامج.
+| ما طلبه TP1 | كيف طبّقناه |
+|---|---|
+| مصدر OLTP منظّم من 13 جدولاً | 15 مصدراً CSV (CRM، فوترة، مشغّل، CDN، عمليات، كتالوج) |
+| **توليد بيانات عشوائية كبيرة تحترم القيود** (PL/SQL + `DBMS_RANDOM`، ملايين الصفوف) | `warehouse/generator/generate.py` يولّد 3.88 مليون صف **واقعية** (رمضان، العيد، أعطال، أسعار صرف، أخطاء كتابة متعمّدة) بدل قيم عشوائية بحتة |
+| **`SET TIMING ON` + `AUTOTRACE`**: الوقت وخطة التنفيذ وتفسيرها | **X-Ray**: يشغّل `EXPLAIN (ANALYZE, BUFFERS)` أمام اللجنة، ويعرض الوقت والكتل المقروءة والأقسام المفتوحة وعُقد الخطة |
+| تفسير الخطة: Full scan، **Hash join**، **Hash group by** | خطة «من جدول الحقائق» في X-Ray تُظهر Parallel Seq Scan + Hash Join + Partial HashAggregate، وهي نفس عُقد الدرس (TABLE ACCESS FULL، HASH JOIN، HASH GROUP BY) |
+| **View عادي مقابل Materialized view** («الـ view لا يخزّن شيئاً، يُدمج في الاستعلام؛ للتخزين الفعلي استعمل MView») | استعملنا MViews (تخزين فعلي) لأن الـ view العادي لا يسرّع شيئاً. ⚠️ اقتراح: سؤال X-Ray ثالث «view مقابل MView» يُظهر هذا أمام اللجنة |
+
+### PW3 — Data mart + Materialized views + Query rewrite
+
+| ما طلبه PW3 | كيف طبّقناه |
+|---|---|
+| Data mart بنجمة: DHospital، DPatient، DSpecialty، DTime + حقيقة Stay | نفس الفكرة بحجم أكبر: 5 حقائق و10 أبعاد |
+| **«وضّح الـ grain قبل تحميل الحقائق»** | كل جدول حقائق بـ grain مكتوب في `02_dw_model.sql` |
+| مفتاح DTime تسلسلي (`SEQUENCE`) | `date_key = YYYYMMDD` (قابل للقراءة ويرتّب زمنياً، ويسمح بالتقسيم حسب المدى) |
+| R1 قبل وبعد MV حسب الولاية (VMW) | X-Ray سؤال «ساعات لكل بلد وشهر»: fact مقابل `mv_country_month` |
+| **R2: مجاميع سنوية دون ذكر MV الشهري: هل يُستعمل؟** (roll-up من شهري إلى سنوي) | PostgreSQL لا يعيد الكتابة تلقائياً، فالجواب «لا». نحن نقوم بالـ roll-up صراحةً من الـ MV الشهري. ⚠️ اقتراح: سؤال X-Ray «مجموع سنوي من MV شهري مقابل من الحقائق» يجسّد PW3 |
+| `CREATE DIMENSION` + `QUERY_REWRITE_INTEGRITY = TRUSTED` | غير موجود في PostgreSQL، والبديل: الطبقة الدلالية وكتالوج المقاييس (metadata صريحة يستعملها التطبيق) |
+| **«امسح الـ buffers قبل كل قياس»** | X-Ray يعرض عدد الكتل (buffers) ليظهر أثر الذاكرة. ⚠️ لا نمسح الـ cache قبل القياس (يحتاج صلاحيات المسؤول) |
+
+---
+
+### ما ينقص مقارنة بالدروس — مرتّب حسب الأهمية للتقييم
+
+| # | الإضافة | الدرس | الجهد |
+|---|---|---|---|
+| 1 | سؤال X-Ray: **مجموع سنوي من MV شهري (roll-up) مقابل الحقائق**، وهو تجربة PW3 | PW3، الفصل 3 | صغير |
+| 2 | سؤال X-Ray: **view عادي مقابل MView**، وهو سؤال TP1 الرابع | TP1 | صغير |
+| 3 | جدول metadata للهرميات `dw.dim_hierarchy` (المستوى والأب) يقابل `CREATE DIMENSION`، ويُعرض في Under the hood | PW3، الفصل 3 | صغير |
+| 4 | **تحميل تزايدي** لليوم الجديد فقط (`etl.run_incremental_load(date)`) | الفصل 2 | متوسط |
+| 5 | **Junk dimension** لأعلام الدفع (status × is_renewal × attempt) | الفصل 3، Ex 3.2 | متوسط (يغيّر fact_payment) |
+| 6 | المفاتيح الأجنبية بـ `NOT VALID` بعد التحميل (مقابل RELY NOVALIDATE) | الفصل 3، Ex 4.1 | صغير |
+| 7 | List partitioning (مثال) | الفصل 3، Ex 4.4 | متوسط، أولوية منخفضة |
+
+البنود 1 و2 و3 هي الأقوى لأن الأستاذ قال إن السرعة أساس التقييم: تحوّل تجارب TP1 وPW3 إلى عرض حي على بياناتنا.
 
 ---
 
