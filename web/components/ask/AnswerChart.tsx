@@ -49,8 +49,8 @@ export function AnswerChart({ spec, columns, rows }: { spec?: ChartSpec; columns
         tickFormatter={(v: string) => (v.length > 14 ? v.slice(0, 13) + "…" : v)} />
       <YAxis width={48} tickLine={false} axisLine={false} tickFormatter={(v: number) => short(v)} />
       <Tooltip
-        cursor={{ fill: "rgba(244,241,234,0.04)", stroke: "var(--axis)" }}
-        contentStyle={{ background: "var(--surface-2)", border: "1px solid var(--line)", borderRadius: 10, fontSize: 12 }}
+        cursor={{ fill: "rgba(31,54,50,0.05)", stroke: "var(--axis)" }}
+        contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: 10, fontSize: 12 }}
         labelStyle={{ color: "var(--ink)" }}
         formatter={(v, name) => [fmt(v), label(String(name))]}
       />

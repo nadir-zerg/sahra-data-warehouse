@@ -114,6 +114,7 @@ def main():
         run(env, ["-q", "-c", "DROP SCHEMA IF EXISTS mart CASCADE; CREATE SCHEMA mart;"])
         run(env, ["-q", "-f", os.path.join(SQL, "05_marts.sql")])
         run(env, ["-q", "-f", os.path.join(SQL, "06_source_profile.sql")])
+        run(env, ["-q", "-f", os.path.join(SQL, "07_course.sql")])
         run(env, ["-q", "-c", "ANALYZE"])
         print(f"done in {time.time() - t:.1f}s")
 

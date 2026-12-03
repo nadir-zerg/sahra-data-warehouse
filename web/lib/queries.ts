@@ -27,21 +27,13 @@ export type DayRow = {
 export async function getDaily(): Promise<DayRow[]> {
   "use cache";
   marts();
-  return q<DayRow>(`
-    SELECT full_date AS date, active_subscribers AS active, mrr_usd AS mrr, new_subscribers + reactivated AS "newSubs",
-           churned_voluntary + churned_involuntary AS churned, COALESCE(sessions, 0) AS sessions,
-           COALESCE(watch_hours, 0) AS "watchHours", COALESCE(error_rate, 0) AS "errorRate",
-           COALESCE(revenue_usd, 0) AS revenue, COALESCE(payment_attempts, 0) AS attempts,
-           COALESCE(failed_payments, 0) AS failed, is_ramadan AS "isRamadan", is_eid AS "isEid"
-    FROM mart.mv_daily_kpi ORDER BY date_key`);
+  return q<DayRow>(SQL.daily);
 }
 
 export async function getAsOf() {
   "use cache";
   marts();
-  const [r] = await q<{ date: string; dayName: string; hijri: string }>(`
-    SELECT full_date AS date, trim(day_name) AS "dayName", hijri_label AS hijri
-    FROM mart.mv_daily_kpi ORDER BY date_key DESC LIMIT 1`);
+  const [r] = await q<{ date: string; dayName: string; hijri: string }>(SQL.asOf);
   return r;
 }
 
@@ -51,12 +43,8 @@ export type CountryRevenue = { code: string; name: string; revenue: number; acti
 export async function getCountryRevenue(): Promise<{ month: string; rows: CountryRevenue[] }> {
   "use cache";
   marts();
-  const [{ month }] = await q<{ month: string }>(`
-    SELECT max(year_month) AS month FROM mart.mv_country_month
-    WHERE year_month < (SELECT max(year_month) FROM mart.mv_country_month)`);
-  const rows = await q<CountryRevenue>(`
-    SELECT country_code AS code, country_name AS name, COALESCE(revenue_usd, 0) AS revenue, active_end AS active
-    FROM mart.mv_country_month WHERE year_month = $1 ORDER BY revenue_usd DESC NULLS LAST`, [month]);
+  const [{ month }] = await q<{ month: string }>(SQL.lastFullMonth);
+  const rows = await q<CountryRevenue>(SQL.countryRevenue, [month]);
   return { month, rows };
 }
 
@@ -75,35 +63,12 @@ export type Story = {
 export async function getStories(): Promise<Story[]> {
   "use cache";
   marts();
-  const [ram] = await q<{ ram: number; normal: number; iftar: number; other: number }>(`
-    WITH d AS (SELECT is_ramadan, avg(sessions) s FROM mart.mv_daily_kpi WHERE full_date BETWEEN '2025-01-01' AND '2025-12-31' GROUP BY 1),
-         h AS (SELECT sum(sessions) FILTER (WHERE hour_key IN (18,19)) iftar, sum(sessions) FILTER (WHERE hour_key IN (21,22,23)) other
-               FROM mart.mv_viewing_heatmap WHERE is_ramadan)
-    SELECT (SELECT s FROM d WHERE is_ramadan) ram, (SELECT s FROM d WHERE NOT is_ramadan) normal, h.iftar, h.other FROM h`);
-  const [inc] = await q<{ id: string; server: string; mttd: number; mttr: number; customers: number; risk: number; date: string }>(`
-    SELECT i.incident_id id, s.server_id server, i.mttd_minutes mttd, i.mttr_minutes mttr,
-           i.customers_affected customers, i.est_revenue_at_risk_usd risk, i.started_at_utc::date::text date
-    FROM dw.fact_incident i JOIN dw.dim_server s USING (server_key)
-    ORDER BY i.customers_affected DESC NULLS LAST LIMIT 1`);
-  const [dz] = await q<{ peak: number; base: number; month: string }>(`
-    SELECT max(failure_rate) peak,
-           (SELECT round(avg(failure_rate), 4) FROM mart.mv_payment_health WHERE country_code='DZ' AND method_code='CARRIER' AND year_month < '2025-08') base,
-           (array_agg(year_month ORDER BY failure_rate DESC))[1] AS "month"
-    FROM mart.mv_payment_health WHERE country_code='DZ' AND method_code='CARRIER'`);
-  const [tv] = await q<{ bad: number; good: number; completion: number; okCompletion: number }>(`
-    SELECT round(sum(avg_startup_ms * sessions) FILTER (WHERE os='Android TV' AND app_version='5.2') / sum(sessions) FILTER (WHERE os='Android TV' AND app_version='5.2')) bad,
-           round(sum(avg_startup_ms * sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2')) / sum(sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2'))) good,
-           round(sum(completion_rate * sessions) FILTER (WHERE os='Android TV' AND app_version='5.2') / sum(sessions) FILTER (WHERE os='Android TV' AND app_version='5.2'), 3) completion,
-           round(sum(completion_rate * sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2')) / sum(sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2')), 3) "okCompletion"
-    FROM mart.mv_device_quality`);
-  const [z] = await q<{ n: number; cost: number; hours: number }>(`
-    SELECT count(*) n, sum(license_cost_usd) cost, sum(watch_hours) hours FROM mart.mv_content_performance WHERE is_zombie`);
-  const [eid] = await q<{ after: number; normal: number }>(`
-    WITH e AS (SELECT k.full_date FROM mart.mv_daily_kpi k     -- Eid al-Fitr: the Eid day right after Ramadan
-               JOIN mart.mv_daily_kpi p ON p.full_date = k.full_date - 1 AND p.is_ramadan WHERE k.is_eid)
-    SELECT avg(k.churned_voluntary) FILTER (WHERE EXISTS (SELECT 1 FROM e WHERE k.full_date BETWEEN e.full_date AND e.full_date + 6)) after,
-           avg(k.churned_voluntary) FILTER (WHERE NOT k.is_ramadan AND NOT EXISTS (SELECT 1 FROM e WHERE k.full_date BETWEEN e.full_date - 40 AND e.full_date + 20)) normal
-    FROM mart.mv_daily_kpi k`);
+  const [ram] = await q<{ ram: number; normal: number; iftar: number; other: number }>(SQL.storyRamadan);
+  const [inc] = await q<{ id: string; server: string; mttd: number; mttr: number; customers: number; risk: number; date: string }>(SQL.storyOutage);
+  const [dz] = await q<{ peak: number; base: number; month: string }>(SQL.storyCarrier);
+  const [tv] = await q<{ bad: number; good: number; completion: number; okCompletion: number }>(SQL.storyTv);
+  const [z] = await q<{ n: number; cost: number; hours: number }>(SQL.storyZombie);
+  const [eid] = await q<{ after: number; normal: number }>(SQL.storyEid);
 
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   return [
@@ -173,31 +138,86 @@ export async function getMapData() {
   "use cache";
   marts();
   const [countries, months, cities, servers, serverMonths] = await Promise.all([
-    q<MapCountry>(`SELECT DISTINCT country_code AS code, country_name AS name, region, currency FROM mart.mv_country_month ORDER BY 2`),
-    q<MapCountryMonth>(`
-      SELECT year_month AS m, country_code AS code, active_end AS active, round(mrr_end) AS mrr, COALESCE(round(revenue_usd), 0) AS revenue,
-             COALESCE(round(watch_hours), 0) AS watch, COALESCE(sessions, 0) AS sessions, COALESCE(error_rate, 0) AS "errorRate",
-             COALESCE(round(failed_payments::numeric / NULLIF(payment_attempts, 0), 4), 0) AS "failRate",
-             churned_voluntary + churned_involuntary AS churned, new_subscribers + reactivated AS "newSubs"
-      FROM mart.mv_country_month ORDER BY 1, 2`),
+    q<MapCountry>(SQL.mapCountries),
+    q<MapCountryMonth>(SQL.mapMonths),
     // city level of the ROLLUP mart for the latest year
-    q<MapCity>(`
-      SELECT r.country_code AS code, r.city_name AS city, g.latitude AS lat, g.longitude AS lon, round(r.watch_hours) AS watch, r.viewers
-      FROM mart.mv_geo_rollup r JOIN dw.dim_geography g ON g.city_name = r.city_name AND g.country_code = r.country_code
-      WHERE r.level = 'city' AND r.year = (SELECT max(year) FROM mart.mv_geo_rollup) AND g.latitude IS NOT NULL`),
-    q<MapServer>(`
-      SELECT s.server_id AS id, s.country_code AS code, s.city_name AS city, g.latitude AS lat, g.longitude AS lon, s.provider,
-             s.capacity_gbps AS capacity,
-             COALESCE(round(sum(d.errors_5xx) FILTER (WHERE d.date_key > to_char((SELECT max(full_date) FROM mart.mv_daily_kpi) - 30, 'YYYYMMDD')::int)::numeric
-                   / NULLIF(sum(d.requests) FILTER (WHERE d.date_key > to_char((SELECT max(full_date) FROM mart.mv_daily_kpi) - 30, 'YYYYMMDD')::int), 0), 5), 0) AS "errorRate",
-             COALESCE(sum(d.incidents), 0) AS incidents, COALESCE(sum(d.down_minutes), 0) AS "downMinutes"
-      FROM dw.dim_server s JOIN dw.dim_geography g USING (geo_key) LEFT JOIN mart.mv_server_daily d USING (server_key)
-      GROUP BY 1, 2, 3, 4, 5, 6, 7`),
-    q<MapServerMonth>(`
-      SELECT d.server_id AS id, to_char(to_date(d.date_key::text, 'YYYYMMDD'), 'YYYY-MM') AS m,
-             round(sum(d.errors_5xx)::numeric / NULLIF(sum(d.requests), 0), 5) AS "errorRate",
-             sum(d.incidents) AS incidents, sum(d.down_minutes) AS "downMinutes"
-      FROM mart.mv_server_daily d GROUP BY 1, 2`),
+    q<MapCity>(SQL.mapCities),
+    q<MapServer>(SQL.mapServers),
+    q<MapServerMonth>(SQL.mapServerMonths),
   ]);
   return { countries, months, cities, servers, serverMonths };
 }
+
+/** Every query of this file, by name. Pages show them in the SQL popup of the card that uses them. */
+export const SQL = {
+  daily: `
+    SELECT full_date AS date, active_subscribers AS active, mrr_usd AS mrr, new_subscribers + reactivated AS "newSubs",
+           churned_voluntary + churned_involuntary AS churned, COALESCE(sessions, 0) AS sessions,
+           COALESCE(watch_hours, 0) AS "watchHours", COALESCE(error_rate, 0) AS "errorRate",
+           COALESCE(revenue_usd, 0) AS revenue, COALESCE(payment_attempts, 0) AS attempts,
+           COALESCE(failed_payments, 0) AS failed, is_ramadan AS "isRamadan", is_eid AS "isEid"
+    FROM mart.mv_daily_kpi ORDER BY date_key`,
+  asOf: `
+    SELECT full_date AS date, trim(day_name) AS "dayName", hijri_label AS hijri
+    FROM mart.mv_daily_kpi ORDER BY date_key DESC LIMIT 1`,
+  lastFullMonth: `
+    SELECT max(year_month) AS month FROM mart.mv_country_month
+    WHERE year_month < (SELECT max(year_month) FROM mart.mv_country_month)`,
+  countryRevenue: `
+    SELECT country_code AS code, country_name AS name, COALESCE(revenue_usd, 0) AS revenue, active_end AS active
+    FROM mart.mv_country_month WHERE year_month = $1 ORDER BY revenue_usd DESC NULLS LAST`,
+  storyRamadan: `
+    WITH d AS (SELECT is_ramadan, avg(sessions) s FROM mart.mv_daily_kpi WHERE full_date BETWEEN '2025-01-01' AND '2025-12-31' GROUP BY 1),
+         h AS (SELECT sum(sessions) FILTER (WHERE hour_key IN (18,19)) iftar, sum(sessions) FILTER (WHERE hour_key IN (21,22,23)) other
+               FROM mart.mv_viewing_heatmap WHERE is_ramadan)
+    SELECT (SELECT s FROM d WHERE is_ramadan) ram, (SELECT s FROM d WHERE NOT is_ramadan) normal, h.iftar, h.other FROM h`,
+  storyOutage: `
+    SELECT i.incident_id id, s.server_id server, i.mttd_minutes mttd, i.mttr_minutes mttr,
+           i.customers_affected customers, i.est_revenue_at_risk_usd risk, i.started_at_utc::date::text date
+    FROM dw.fact_incident i JOIN dw.dim_server s USING (server_key)
+    ORDER BY i.customers_affected DESC NULLS LAST LIMIT 1`,
+  storyCarrier: `
+    SELECT max(failure_rate) peak,
+           (SELECT round(avg(failure_rate), 4) FROM mart.mv_payment_health WHERE country_code='DZ' AND method_code='CARRIER' AND year_month < '2025-08') base,
+           (array_agg(year_month ORDER BY failure_rate DESC))[1] AS "month"
+    FROM mart.mv_payment_health WHERE country_code='DZ' AND method_code='CARRIER'`,
+  storyTv: `
+    SELECT round(sum(avg_startup_ms * sessions) FILTER (WHERE os='Android TV' AND app_version='5.2') / sum(sessions) FILTER (WHERE os='Android TV' AND app_version='5.2')) bad,
+           round(sum(avg_startup_ms * sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2')) / sum(sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2'))) good,
+           round(sum(completion_rate * sessions) FILTER (WHERE os='Android TV' AND app_version='5.2') / sum(sessions) FILTER (WHERE os='Android TV' AND app_version='5.2'), 3) completion,
+           round(sum(completion_rate * sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2')) / sum(sessions) FILTER (WHERE device_type='Smart TV' AND NOT (os='Android TV' AND app_version='5.2')), 3) "okCompletion"
+    FROM mart.mv_device_quality`,
+  storyZombie: `
+    SELECT count(*) n, sum(license_cost_usd) cost, sum(watch_hours) hours FROM mart.mv_content_performance WHERE is_zombie`,
+  storyEid: `
+    WITH e AS (SELECT k.full_date FROM mart.mv_daily_kpi k     -- Eid al-Fitr: the Eid day right after Ramadan
+               JOIN mart.mv_daily_kpi p ON p.full_date = k.full_date - 1 AND p.is_ramadan WHERE k.is_eid)
+    SELECT avg(k.churned_voluntary) FILTER (WHERE EXISTS (SELECT 1 FROM e WHERE k.full_date BETWEEN e.full_date AND e.full_date + 6)) after,
+           avg(k.churned_voluntary) FILTER (WHERE NOT k.is_ramadan AND NOT EXISTS (SELECT 1 FROM e WHERE k.full_date BETWEEN e.full_date - 40 AND e.full_date + 20)) normal
+    FROM mart.mv_daily_kpi k`,
+  mapCountries: `
+    SELECT DISTINCT country_code AS code, country_name AS name, region, currency FROM mart.mv_country_month ORDER BY 2`,
+  mapMonths: `
+    SELECT year_month AS m, country_code AS code, active_end AS active, round(mrr_end) AS mrr, COALESCE(round(revenue_usd), 0) AS revenue,
+           COALESCE(round(watch_hours), 0) AS watch, COALESCE(sessions, 0) AS sessions, COALESCE(error_rate, 0) AS "errorRate",
+           COALESCE(round(failed_payments::numeric / NULLIF(payment_attempts, 0), 4), 0) AS "failRate",
+           churned_voluntary + churned_involuntary AS churned, new_subscribers + reactivated AS "newSubs"
+    FROM mart.mv_country_month ORDER BY 1, 2`,
+  mapCities: `
+    SELECT r.country_code AS code, r.city_name AS city, g.latitude AS lat, g.longitude AS lon, round(r.watch_hours) AS watch, r.viewers
+    FROM mart.mv_geo_rollup r JOIN dw.dim_geography g ON g.city_name = r.city_name AND g.country_code = r.country_code
+    WHERE r.level = 'city' AND r.year = (SELECT max(year) FROM mart.mv_geo_rollup) AND g.latitude IS NOT NULL`,
+  mapServers: `
+    SELECT s.server_id AS id, s.country_code AS code, s.city_name AS city, g.latitude AS lat, g.longitude AS lon, s.provider,
+           s.capacity_gbps AS capacity,
+           COALESCE(round(sum(d.errors_5xx) FILTER (WHERE d.date_key > to_char((SELECT max(full_date) FROM mart.mv_daily_kpi) - 30, 'YYYYMMDD')::int)::numeric
+                 / NULLIF(sum(d.requests) FILTER (WHERE d.date_key > to_char((SELECT max(full_date) FROM mart.mv_daily_kpi) - 30, 'YYYYMMDD')::int), 0), 5), 0) AS "errorRate",
+           COALESCE(sum(d.incidents), 0) AS incidents, COALESCE(sum(d.down_minutes), 0) AS "downMinutes"
+    FROM dw.dim_server s JOIN dw.dim_geography g USING (geo_key) LEFT JOIN mart.mv_server_daily d USING (server_key)
+    GROUP BY 1, 2, 3, 4, 5, 6, 7`,
+  mapServerMonths: `
+    SELECT d.server_id AS id, to_char(to_date(d.date_key::text, 'YYYYMMDD'), 'YYYY-MM') AS m,
+           round(sum(d.errors_5xx)::numeric / NULLIF(sum(d.requests), 0), 5) AS "errorRate",
+           sum(d.incidents) AS incidents, sum(d.down_minutes) AS "downMinutes"
+    FROM mart.mv_server_daily d GROUP BY 1, 2`,
+} as const;

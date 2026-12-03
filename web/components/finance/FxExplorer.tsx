@@ -65,7 +65,7 @@ export function FxExplorer({ months, prices, countries }: { months: FxMonth[]; p
                   if (!active || !payload?.length) return null;
                   const r = payload[0].payload as FxMonth;
                   return (
-                    <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl">
+                    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
                       <div className="text-ink-2">{mLong(r.m)} · 1 USD = {Number(r.fx).toFixed(2)} {name[code]?.currency}</div>
                       <div className="flex gap-3">Reported <b className="ml-auto font-medium tabular">{usd(r.reported)}</b></div>
                       <div className="flex gap-3 text-ink-2">At Jan 2024 rates <b className="ml-auto font-medium tabular text-ink">{usd(r.constant)}</b></div>

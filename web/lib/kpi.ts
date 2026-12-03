@@ -99,3 +99,58 @@ export function trendSeries(rows: DayRow[]): { points: TrendPoint[]; ramadan: { 
   });
   return { points, ramadan };
 }
+
+/** The same KPI written as one SQL statement on the daily mart (what the page computes from getDaily()). */
+const LAST_30 = `full_date > (SELECT max(full_date) FROM mart.mv_daily_kpi) - 30`;
+export const KPI_SQL: Record<string, string> = {
+  active: `-- a stock (semi-additive): read the last day, never add days together
+SELECT full_date, active_subscribers
+FROM mart.mv_daily_kpi
+ORDER BY date_key DESC
+LIMIT 1`,
+  mrr: `-- a stock (semi-additive): read the last day
+SELECT full_date, mrr_usd
+FROM mart.mv_daily_kpi
+ORDER BY date_key DESC
+LIMIT 1`,
+  revenue: `-- a flow (additive): summing the days is correct
+SELECT sum(revenue_usd) AS revenue_30_days
+FROM mart.mv_daily_kpi
+WHERE ${LAST_30}`,
+  watch: `-- a flow (additive)
+SELECT sum(watch_hours) AS hours_30_days
+FROM mart.mv_daily_kpi
+WHERE ${LAST_30}`,
+  churn: `-- a ratio (non-additive): recomputed from its additive parts
+SELECT sum(churned_voluntary + churned_involuntary)
+       / avg(active_subscribers) AS churn_rate_30_days
+FROM mart.mv_daily_kpi
+WHERE ${LAST_30}`,
+  errors: `-- a ratio (non-additive): weight each day's rate by its sessions
+SELECT sum(error_rate * sessions) / sum(sessions) AS error_rate_30_days
+FROM mart.mv_daily_kpi
+WHERE ${LAST_30}`,
+  payfail: `-- a ratio (non-additive): failed over attempted, never an average of rates
+SELECT sum(failed_payments)::numeric / sum(payment_attempts) AS failure_rate_30_days
+FROM mart.mv_daily_kpi
+WHERE ${LAST_30}`,
+  arpu: `-- ratio of two stocks on the same (last) day
+SELECT mrr_usd / active_subscribers AS revenue_per_subscriber
+FROM mart.mv_daily_kpi
+ORDER BY date_key DESC
+LIMIT 1`,
+};
+
+export const KPI_CONCEPTS: Record<string, ("semiAdditive" | "additive" | "nonAdditive")> = {
+  active: "semiAdditive", mrr: "semiAdditive", revenue: "additive", watch: "additive",
+  churn: "nonAdditive", errors: "nonAdditive", payfail: "nonAdditive", arpu: "nonAdditive",
+};
+
+/** The trend chart's smoothing, written with analytic (window) functions instead of TypeScript. */
+export const TREND_WINDOW_SQL = `SELECT full_date,
+       active_subscribers,                                   -- stock: daily value
+       mrr_usd,
+       avg(watch_hours) OVER (ORDER BY full_date ROWS 6 PRECEDING)  AS watch_hours_7d_avg,
+       sum(revenue_usd) OVER (ORDER BY full_date ROWS 29 PRECEDING) AS revenue_rolling_30d
+FROM mart.mv_daily_kpi
+ORDER BY full_date`;

@@ -1,8 +1,10 @@
 import { withWarehouse } from "@/components/NotConnected";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, ArrowRight, AlertOctagon, AlertTriangle, Eye, Moon as MoonIcon, Info } from "lucide-react";
-import { getAsOf, getCountryRevenue, getDaily, getStories, type Story } from "@/lib/queries";
-import { computeKpis, trendSeries, type Kpi } from "@/lib/kpi";
+import { getAsOf, getCountryRevenue, getDaily, getStories, SQL, type Story } from "@/lib/queries";
+import { computeKpis, trendSeries, KPI_CONCEPTS, KPI_SQL, TREND_WINDOW_SQL, type Kpi } from "@/lib/kpi";
+import { SqlButton } from "@/components/SqlButton";
+import type { SqlDoc } from "@/components/concepts";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { Moon } from "@/components/Moon";
@@ -29,8 +31,8 @@ async function Overview() {
             {gDate} <span className="text-ink-3">·</span> {asOf.hijri}
           </span>
         </div>
-        <h1 className="mt-4 max-w-3xl text-[30px] font-light leading-[1.15] tracking-[-0.01em] sm:text-[40px]">
-          Sahra ends the night with <span className="font-medium text-amber tabular">{last.active.toLocaleString("en-US")}</span> subscribers,{" "}
+        <h1 className="mt-4 max-w-3xl text-[28px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
+          Sahra ends the night with <span className="font-semibold text-amber tabular">{last.active.toLocaleString("en-US")}</span> subscribers,{" "}
           <span className="font-medium">{growth >= 0 ? "up" : "down"} {Math.abs(growth * 100).toFixed(0)}%</span> on a year ago.
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">
@@ -40,30 +42,39 @@ async function Overview() {
       </header>
 
       {/* KPI grid */}
-      <section aria-label="Key numbers" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Key numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((k, i) => (
           <KpiTile key={k.id} k={k} i={i} />
         ))}
       </section>
 
       {/* trend */}
-      <section className="card p-4 sm:p-6">
+      <section className="card p-5 sm:p-6">
         <div className="mb-4">
-          <h2 className="text-[17px] font-medium">Three years of nights</h2>
+          <h2 className="text-[16px] font-semibold">Three years of nights</h2>
           <p className="mt-1 text-[13px] text-ink-2">Each Ramadan lifts the curve. Watch what happens right after it ends.</p>
         </div>
         <TrendChart points={points} ramadan={ramadan} />
+        <SqlButton doc={{
+          title: "Three years of nights",
+          concepts: ["mview", "semiAdditive", "window"],
+          queries: [
+            { label: "What the page reads: one row per day from the daily mart", sql: SQL.daily },
+            { label: "The smoothing, written as analytic functions", sql: TREND_WINDOW_SQL },
+          ],
+          note: "Subscribers and MRR are stocks, drawn day by day. Hours watched is smoothed over 7 days and revenue summed over 30, because both are flows.",
+        }} />
       </section>
 
       {/* stories */}
       <section>
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-[17px] font-medium">What the data is telling us</h2>
+            <h2 className="text-[16px] font-semibold">What the data is telling us</h2>
             <p className="mt-1 text-[13px] text-ink-2">Six findings from the warehouse, each one computed live and linked to its evidence.</p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {stories.map((s, i) => (
             <StoryCard key={s.id} s={s} i={i} />
           ))}
@@ -71,10 +82,10 @@ async function Overview() {
       </section>
 
       {/* revenue by country */}
-      <section className="card p-4 sm:p-6">
+      <section className="card p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-[17px] font-medium">Where the money comes from</h2>
+            <h2 className="text-[16px] font-semibold">Where the money comes from</h2>
             <p className="mt-1 text-[13px] text-ink-2">
               Revenue collected in {monthName(countries.month)}, by country (USD). Subscribers are counted on the last day of the month.
             </p>
@@ -84,34 +95,71 @@ async function Overview() {
           </Link>
         </div>
         <CountryBars rows={countries.rows} />
+        <SqlButton doc={{
+          title: "Where the money comes from",
+          concepts: ["mview", "drillAcross", "slice", "semiAdditive"],
+          queries: [
+            { label: "1 · The last complete month", sql: SQL.lastFullMonth },
+            { label: "2 · Revenue and month-end subscribers per country ($1 = that month)", sql: SQL.countryRevenue },
+          ],
+          note: "mv_country_month is a drill-across: payments, viewing and subscriptions are each aggregated to month × country, then joined. The page keeps the top 8 countries and folds the rest into one bar.",
+        }} />
       </section>
     </div>
   );
 }
 
+const STORY_SQL: Record<string, Pick<SqlDoc, "queries" | "concepts">> = {
+  outage: { queries: [{ label: "The incident with the most customers hit", sql: SQL.storyOutage }], concepts: ["accumulating", "star", "rolePlaying"] },
+  carrier: { queries: [{ label: "Carrier billing failures in Algeria (a dice: country × method)", sql: SQL.storyCarrier }], concepts: ["mview", "dice", "nonAdditive"] },
+  ramadan: { queries: [{ label: "Daily sessions in and out of Ramadan, and the Iftar dip", sql: SQL.storyRamadan }], concepts: ["mview", "slice", "pivot"] },
+  eid: { queries: [{ label: "Voluntary cancellations in the week after Eid vs ordinary days", sql: SQL.storyEid }], concepts: ["mview", "periodicSnapshot"] },
+  tv: { queries: [{ label: "Startup time of Android TV 5.2 vs every other TV", sql: SQL.storyTv }], concepts: ["mview", "pivot", "nonAdditive"] },
+  zombie: { queries: [{ label: "Titles flagged as zombies (high cost, little watching)", sql: SQL.storyZombie }], concepts: ["mview", "additive"] },
+};
+
+/** The first two tiles take the reference's hero colours: mustard, then deep teal. */
+const VARIANT = ["hero", "dark"] as const;
+
 function KpiTile({ k, i }: { k: Kpi; i: number }) {
+  const v = (VARIANT[i] as string | undefined) ?? "plain";
   // under 0.5% (or 0.05 pts) of change reads as flat, not as better or worse
   const flat = k.delta === null || Math.abs(k.delta) < (k.deltaText.includes("pts") ? 0.0005 : 0.005);
   const good = flat ? null : (k.delta! > 0) === k.upIsGood;
   const Arrow = flat ? ArrowRight : k.delta! > 0 ? ArrowUpRight : ArrowDownRight;
   return (
-    <div className="card rise flex flex-col p-4" style={{ animationDelay: `${i * 35}ms` }}>
-      <div className="text-[13px] text-ink-2">{k.label}</div>
+    <div
+      className={`card rise flex flex-col p-5 ${v === "hero" ? "border-transparent! bg-accent!" : v === "dark" ? "border-transparent! bg-side! text-side-ink" : ""}`}
+      style={{ animationDelay: `${i * 35}ms` }}
+    >
+      <div className={`text-[13px] ${v === "hero" ? "text-ink" : v === "dark" ? "text-side-ink-2" : "text-ink-2"}`}>{k.label}</div>
       <div className="mt-2 flex items-end justify-between gap-3">
-        <div className="text-[28px] font-medium leading-none tracking-[-0.01em]">{k.value}</div>
-        <Sparkline values={k.spark} />
+        <div className="text-[28px] font-semibold leading-none tracking-[-0.01em] tabular">{k.value}</div>
+        <Sparkline values={k.spark} color={v === "hero" ? "var(--ink)" : v === "dark" ? "#ffffff" : undefined} ring={v === "hero" ? "var(--accent)" : v === "dark" ? "var(--side)" : undefined} />
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 whitespace-nowrap text-[12.5px]">
-        <span
-          className={`flex items-center gap-1 font-medium tabular ${good === null ? "text-ink-2" : good ? "text-good" : "text-critical"}`}
-        >
-          <Arrow size={14} strokeWidth={2.25} aria-hidden />
-          {k.deltaText}
-          <span className="font-normal">{good === null ? "flat" : good ? "better" : "worse"}</span>
-        </span>
-        <span className="text-ink-3">vs prior 30 days</span>
+        {v === "plain" ? (
+          <span className={`flex items-center gap-1 font-medium tabular ${good === null ? "text-ink-2" : good ? "text-good" : "text-critical"}`}>
+            <Arrow size={14} strokeWidth={2.25} aria-hidden />
+            {k.deltaText}
+            <span className="font-normal">{good === null ? "flat" : good ? "better" : "worse"}</span>
+          </span>
+        ) : (
+          <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 font-medium tabular ${v === "hero" ? "bg-white/55 text-ink" : "bg-white/15 text-side-ink"}`}>
+            <Arrow size={14} strokeWidth={2.25} aria-hidden />
+            {k.deltaText}
+            <span className="font-normal">{good === null ? "flat" : good ? "better" : "worse"}</span>
+          </span>
+        )}
+        <span className={v === "hero" ? "text-ink-2" : v === "dark" ? "text-side-ink-2" : "text-ink-3"}>vs prior 30 days</span>
       </div>
-      <div className="mt-3 border-t border-line pt-2.5 text-[11.5px] leading-snug text-ink-3">{k.note}</div>
+      <div className={`mt-3 border-t pt-2.5 text-[11.5px] leading-snug ${v === "hero" ? "border-ink/15 text-ink-2" : v === "dark" ? "border-white/15 text-side-ink-2" : "border-line text-ink-3"}`}>{k.note}</div>
+      <SqlButton tone={v === "dark" ? "dark" : "light"} doc={{
+        title: k.label,
+        concepts: ["mview", KPI_CONCEPTS[k.id]],
+        queries: [{ label: "The same number in one statement", sql: KPI_SQL[k.id] }, { label: "What the page reads (all KPIs come from this one query)", sql: SQL.daily }],
+        note: "The comparison is the same calculation on the 30 days before; the sparkline is the last 26 weeks.",
+      }} />
     </div>
   );
 }
@@ -128,11 +176,7 @@ function StoryCard({ s, i }: { s: Story; i: number }) {
   const t = TONE[s.tone];
   const Icon = t.icon;
   return (
-    <Link
-      href={s.href}
-      className="card rise group flex flex-col p-5 transition-colors hover:border-[rgba(245,165,36,0.35)] hover:bg-surface-2"
-      style={{ animationDelay: `${120 + i * 40}ms` }}
-    >
+    <div className="card rise group flex flex-col p-5 transition-colors hover:border-accent" style={{ animationDelay: `${120 + i * 40}ms` }}>
       <div className="flex items-center gap-2 text-[12px]">
         <span className="flex items-center gap-1 font-medium" style={{ color: t.color }}>
           <Icon size={14} strokeWidth={2} aria-hidden /> {t.label}
@@ -145,10 +189,11 @@ function StoryCard({ s, i }: { s: Story; i: number }) {
         <span className="text-[12.5px] text-ink-2">{s.figureLabel}</span>
       </div>
       <p className="mt-3 text-[13.5px] leading-relaxed text-ink-2">{s.body}</p>
-      <span className="mt-auto flex items-center gap-1 pt-4 text-[13px] text-ink-3 transition-colors group-hover:text-amber">
+      <Link href={s.href} className="mt-auto flex w-fit items-center gap-1 pt-4 text-[13px] text-amber hover:underline">
         See the evidence <ArrowRight size={14} />
-      </span>
-    </Link>
+      </Link>
+      <SqlButton doc={{ title: s.title, ...STORY_SQL[s.id] }} />
+    </div>
   );
 }
 

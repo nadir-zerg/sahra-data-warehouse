@@ -1,6 +1,9 @@
 import { withWarehouse } from "@/components/NotConnected";
-import { ArrowRight } from "lucide-react";
-import { getWarehouse, XRAY } from "@/lib/warehouse";
+import { ArrowRight, Check, TriangleAlert } from "lucide-react";
+import type { HierarchyLevel } from "@/lib/warehouse";
+import { getWarehouse, SQL, XRAY } from "@/lib/warehouse";
+import { SqlButton } from "@/components/SqlButton";
+import type { SqlDoc } from "@/components/concepts";
 import { Constellation } from "@/components/warehouse/Constellation";
 import { EtlRun } from "@/components/warehouse/EtlRun";
 import { DataQuality } from "@/components/warehouse/DataQuality";
@@ -28,7 +31,7 @@ async function WarehousePage() {
   const w = await getWarehouse();
   const by = (s: string) => w.rels.filter((r) => r.schema === s);
   const sum = (rs: { rows: number }[]) => rs.reduce((a, r) => a + r.rows, 0);
-  const dw = by("dw").filter((r) => r.name !== "measure_catalog");
+  const dw = by("dw").filter((r) => r.name !== "measure_catalog" && r.name !== "dim_hierarchy"); // metadata, not model
   const facts = dw.filter((r) => r.name.startsWith("fact_"));
   const dims = dw.filter((r) => r.name.startsWith("dim_"));
   const marts = by("mart");
@@ -39,13 +42,14 @@ async function WarehousePage() {
   const dwIndexes = w.indexes.filter((i) => !i.table.startsWith("mv_"));
   // the indexes designed for queries (keys and constraint indexes are counted separately)
 
-  const tiles = [
-    { label: "Rows in the warehouse", value: n(sum(dw)), note: `${facts.length} facts + ${dims.length} dimensions · ${size(dwBytes)}` },
-    { label: "Raw rows staged", value: n(sum(staging)), note: `${staging.length} source tables, all text` },
-    { label: "Rows rejected", value: n(rejected), note: "Last run · kept in etl.rejects" },
-    { label: "Monthly partitions", value: String(w.partitions.length), note: "fact_viewing, by date_key" },
-    { label: "Indexes", value: String(dwIndexes.filter((i) => i.name.startsWith("ix_")).length), note: `${dwIndexes.filter((i) => i.method === "brin").length} BRIN · ${dwIndexes.filter((i) => i.partial).length} partial` },
-    { label: "Materialized views", value: String(marts.length), note: `${n(sum(marts))} rows serve every page` },
+  const rel: SqlDoc["queries"] = [{ label: "Every table, partitioned table and materialized view, with exact row counts and sizes (system catalogue)", sql: SQL.relations }];
+  const tiles: { label: string; value: string; note: string; doc: Omit<SqlDoc, "title"> }[] = [
+    { label: "Rows in the warehouse", value: n(sum(dw)), note: `${facts.length} facts + ${dims.length} dimensions · ${size(dwBytes)}`, doc: { queries: rel, concepts: ["catalog", "constellation"] } },
+    { label: "Raw rows staged", value: n(sum(staging)), note: `${staging.length} source tables, all text`, doc: { queries: rel, concepts: ["etl", "catalog"], note: "Staging counts come from etl.source_profile, a snapshot taken at load time (the online copy ships without the raw staging rows)." } },
+    { label: "Rows rejected", value: n(rejected), note: "Last run · kept in etl.rejects", doc: { queries: [{ label: "Rejected rows of the last run, by reason", sql: SQL.rejects }], concepts: ["etl", "dataQuality"] } },
+    { label: "Monthly partitions", value: String(w.partitions.length), note: "fact_viewing, by date_key", doc: { queries: [{ label: "The partitions of fact_viewing and their bounds", sql: SQL.partitions }], concepts: ["partition", "catalog"] } },
+    { label: "Indexes", value: String(dwIndexes.filter((i) => i.name.startsWith("ix_")).length), note: `${dwIndexes.filter((i) => i.method === "brin").length} BRIN · ${dwIndexes.filter((i) => i.partial).length} partial`, doc: { queries: [{ label: "Every index of dw and mart with its access method", sql: SQL.indexes }], concepts: ["brin", "catalog"] } },
+    { label: "Materialized views", value: String(marts.length), note: `${n(sum(marts))} rows serve every page`, doc: { queries: rel, concepts: ["mview", "catalog"] } },
   ];
 
   const stages = [
@@ -61,9 +65,9 @@ async function WarehousePage() {
     <div className="space-y-8 lg:space-y-10">
       <header className="rise">
         <p className="text-[13px] text-ink-2">Under the hood · PostgreSQL warehouse</p>
-        <h1 className="mt-3 max-w-3xl text-[30px] font-light leading-[1.15] tracking-[-0.01em] sm:text-[38px]">
-          <span className="font-medium text-amber">{millions(sum(staging))}</span> raw rows in,{" "}
-          <span className="font-medium text-amber">{millions(sum(dw))}</span> warehouse rows out.
+        <h1 className="mt-3 max-w-3xl text-[28px] font-normal leading-[1.15] tracking-[-0.015em] sm:text-[36px]">
+          <span className="font-semibold text-amber">{millions(sum(staging))}</span> raw rows in,{" "}
+          <span className="font-semibold text-amber">{millions(sum(dw))}</span> warehouse rows out.
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">
           How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast.
@@ -71,22 +75,23 @@ async function WarehousePage() {
         </p>
       </header>
 
-      <section aria-label="Warehouse numbers" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Warehouse numbers" className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t, i) => (
-          <div key={t.label} className="card rise flex flex-col p-4" style={{ animationDelay: `${i * 35}ms` }}>
+          <div key={t.label} className="card rise flex flex-col p-4 sm:p-5" style={{ animationDelay: `${i * 35}ms` }}>
             <div className="text-[12.5px] leading-snug text-ink-2">{t.label}</div>
             <div className="mt-2 text-[22px] font-medium leading-none tracking-[-0.01em] tabular">{t.value}</div>
             <div className="mt-auto pt-3 text-[11px] leading-snug text-ink-3">{t.note}</div>
+            <SqlButton doc={{ title: t.label, ...t.doc }} />
           </div>
         ))}
       </section>
 
-      <section className="card p-4 sm:p-6">
-        <h2 className="text-[17px] font-medium">The pipeline</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">The pipeline</h2>
         <p className="mb-5 mt-1 text-[13px] text-ink-2">Four schemas in one PostgreSQL database. Data only moves to the right.</p>
         <ol className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {stages.map((s, i) => (
-            <li key={s.name} className="relative flex flex-col rounded-xl bg-bg p-3">
+            <li key={s.name} className="relative flex flex-col rounded-xl bg-surface-2 p-3">
               <span className={`font-mono text-[13px] ${i === 0 || i === stages.length - 1 ? "text-ink-2" : "text-amber"}`}>{s.name}</span>
               <span className="mt-1 text-[12px] leading-snug text-ink-2">{s.detail}</span>
               <span className="mt-auto pt-3 text-[12px] tabular">
@@ -98,39 +103,68 @@ async function WarehousePage() {
             </li>
           ))}
         </ol>
+        <SqlButton doc={{ title: "The pipeline", concepts: ["etl", "catalog"], queries: [...rel, { label: "Rejected rows of the last run", sql: SQL.rejects }] }} />
       </section>
 
-      <section className="card p-4 sm:p-6">
-        <h2 className="text-[17px] font-medium">The constellation</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">The constellation</h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           Five fact tables of three kinds (transaction, periodic snapshot, accumulating snapshot) share ten conformed dimensions.
         </p>
         <Constellation rels={w.rels} measures={w.measures} />
+        <SqlButton doc={{ title: "The constellation", concepts: ["constellation", "periodicSnapshot", "accumulating", "transaction", "catalog"], queries: [...rel, { label: "The measure catalogue (additivity of every measure)", sql: SQL.measures }] }} />
       </section>
 
-      <section className="card p-4 sm:p-6">
-        <h2 className="text-[17px] font-medium">The last load</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">Hierarchies, checked</h2>
+        <p className="mb-4 mt-1 text-[13px] text-ink-2">
+          Each dimension declares its levels in <span className="font-mono">dw.dim_hierarchy</span>. A roll-up is only safe if every member of a level has exactly
+          one parent; <span className="font-mono">dw.check_hierarchies()</span> tests that on the live data.
+        </p>
+        <Hierarchies levels={w.hierarchies} />
+        <SqlButton doc={{
+          title: "Hierarchies, checked",
+          concepts: ["rollup", "drillDown", "catalog", "scd2"],
+          queries: [{ label: "Every level, its member count and the members with more than one parent", sql: SQL.hierarchies }],
+          note: "Inside the function, each level is tested with: SELECT level, count(DISTINCT parent) FROM dimension GROUP BY level HAVING count(DISTINCT parent) > 1.",
+        }} />
+      </section>
+
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">The last load</h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">Dimensions first, then facts that look up their surrogate keys, then indexes and views.</p>
         <EtlRun runs={w.runs} steps={w.steps} />
+        <SqlButton doc={{ title: "The last load", concepts: ["etl"], queries: [{ label: "1 · Every load run", sql: SQL.runs }, { label: "2 · The steps of the last successful run", sql: SQL.steps }] }} />
       </section>
 
-      <section className="card p-4 sm:p-6">
-        <h2 className="text-[17px] font-medium">Dirty data, cleaned or refused</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">Dirty data, cleaned or refused</h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           The sources were generated with the mistakes real systems make. Some are fixed on the way in: {n(w.commaAmounts)} payment amounts written with a
           decimal comma and {n(w.messyCities)} city names with stray spaces or capitals. The rest are refused.
         </p>
         <DataQuality spellings={w.spellings} rejects={w.rejects} read={viewingRead} names={w.names} />
+        <SqlButton doc={{ title: "Dirty data, cleaned or refused", concepts: ["dataQuality", "etl"], queries: [{ label: "1 · How the CRM spells countries, and the code the ETL resolved", sql: SQL.spellings }, { label: "2 · Quirks fixed on the way in", sql: SQL.quirks }, { label: "3 · Rejected rows by reason", sql: SQL.rejects }, { label: "4 · Country names", sql: SQL.countryNames }] }} />
       </section>
 
-      <section className="card p-4 sm:p-6">
-        <h2 className="text-[17px] font-medium">X-Ray: why the pages are fast</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">X-Ray: why the pages are fast</h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">The same question asked two ways, timed live on the warehouse.</p>
         <XRay questions={Object.entries(XRAY).map(([key, x]) => ({ key, question: x.question }))} />
+        <SqlButton doc={{
+          title: "X-Ray: why the pages are fast",
+          concepts: ["explain", "mview", "partition", "rollup"],
+          queries: Object.values(XRAY).flatMap((x) => [
+            { label: `${x.question} · ${x.a.label}`, sql: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+${x.a.sql}` },
+            { label: `${x.question} · ${x.b.label}`, sql: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
+${x.b.sql}` },
+          ]),
+        }} />
       </section>
 
-      <section className="card p-4 sm:p-6">
-        <h2 className="text-[17px] font-medium">Physical design</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">Physical design</h2>
         <div className="mt-4 grid gap-8 xl:grid-cols-2">
           <div className="min-w-0">
             <h3 className="text-[14px] font-medium">fact_viewing, one partition per month</h3>
@@ -191,10 +225,11 @@ async function WarehousePage() {
             </p>
           </div>
         </div>
+        <SqlButton doc={{ title: "Physical design", concepts: ["partition", "brin", "mview", "catalog"], queries: [{ label: "1 · Partitions of fact_viewing", sql: SQL.partitions }, { label: "2 · Indexes", sql: SQL.indexes }, { label: "3 · Materialized views and their sizes", sql: SQL.relations }] }} />
       </section>
 
-      <section className="card p-4 sm:p-6">
-        <h2 className="text-[17px] font-medium">The measure catalogue</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-[16px] font-semibold">The measure catalogue</h2>
         <p className="mb-4 mt-1 text-[13px] text-ink-2">
           <span className="font-mono">dw.measure_catalog</span> says how every measure may be added up. The chatbot and the MCP server read it and refuse a
           wrong aggregation, such as adding up subscribers across days.
@@ -225,7 +260,44 @@ async function WarehousePage() {
             </tbody>
           </table>
         </div>
+        <SqlButton doc={{ title: "The measure catalogue", concepts: ["additive", "semiAdditive", "nonAdditive", "catalog"], queries: [{ label: "dw.measure_catalog", sql: SQL.measures }] }} />
       </section>
+    </div>
+  );
+}
+
+function Hierarchies({ levels }: { levels: HierarchyLevel[] }) {
+  if (!levels.length) return <p className="text-[13px] text-ink-3">The hierarchy metadata is not loaded in this copy of the warehouse yet.</p>;
+  const groups = new Map<string, HierarchyLevel[]>();
+  for (const l of levels) groups.set(`${l.dimension}|${l.hierarchy}`, [...(groups.get(`${l.dimension}|${l.hierarchy}`) ?? []), l]);
+  const bad = levels.filter((l) => l.violations > 0);
+  return (
+    <div>
+      <ul className="grid gap-x-8 gap-y-2.5 lg:grid-cols-2">
+        {[...groups.values()].map((g) => (
+          <li key={g[0].dimension + g[0].hierarchy} className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-line pt-2.5 text-[12.5px]">
+            <span className="w-full font-mono text-[11.5px] text-ink-3 sm:w-[170px] sm:shrink-0">{g[0].dimension} · {g[0].hierarchy}</span>
+            {g.map((l, i) => (
+              <span key={l.level} className="flex items-center gap-1.5">
+                <span className="rounded-full bg-surface-2 px-2 py-0.5" title={l.expr}>
+                  {l.name} <span className="tabular text-ink-3">{Number(l.members).toLocaleString("en-US")}</span>
+                </span>
+                {i < g.length - 1 && (l.violations > 0
+                  ? <TriangleAlert size={13} className="text-warning" aria-label={`${l.violations} ${l.name} with several parents`} />
+                  : <ArrowRight size={13} className="text-ink-3" aria-label="rolls up to" />)}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-2">
+        {bad.length === 0 ? <Check size={15} className="mt-0.5 shrink-0 text-good" /> : <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warning" />}
+        <span>
+          {bad.length === 0
+            ? "Every level determines its parent: all the roll-ups on the other pages are safe."
+            : <>{bad.map((l) => `${l.violations} ${l.name} value${l.violations > 1 ? "s" : ""} of ${l.dimension} belong${l.violations > 1 ? "" : "s"} to more than one ${l.parent}`).join("; ")}. That step is not a strict hierarchy, so no page rolls {bad.map((l) => l.name).join(", ")} up to {bad.map((l) => l.parent).join(", ")}. Every other level is safe.</>}
+        </span>
+      </p>
     </div>
   );
 }

@@ -20,9 +20,9 @@ const lighting = new LightingEffect({
 
 /** Health of a server over a period: an outage (down minutes) or a high 5xx rate is critical. */
 export function serverStatus(s: { errorRate: number; downMinutes: number; incidents: number }): { label: string; color: [number, number, number] } {
-  if (s.downMinutes > 0 || s.errorRate >= 0.03) return { label: "Critical", color: [220, 60, 61] };
-  if (s.incidents > 0 || s.errorRate >= 0.01) return { label: "Degraded", color: [251, 179, 21] };
-  return { label: "Healthy", color: [10, 172, 35] };
+  if (s.downMinutes > 0 || s.errorRate >= 0.03) return { label: "Critical", color: [194, 58, 58] };
+  if (s.incidents > 0 || s.errorRate >= 0.01) return { label: "Degraded", color: [217, 166, 42] };
+  return { label: "Healthy", color: [29, 127, 58] };
 }
 
 export default function DeckMap({
@@ -51,8 +51,8 @@ export default function DeckMap({
       data: others,
       filled: true,
       stroked: true,
-      getFillColor: [33, 28, 64],
-      getLineColor: [52, 46, 92],
+      getFillColor: [214, 224, 221],
+      getLineColor: [196, 208, 205],
       lineWidthMinPixels: 0.6,
     }),
     new GeoJsonLayer<CountryProps>({
@@ -71,9 +71,9 @@ export default function DeckMap({
         const dim = selected && selected !== f.properties.code;
         return [r, g, b, dim ? 120 : 245];
       },
-      getLineColor: [21, 18, 46],
+      getLineColor: [255, 255, 255],
       lineWidthMinPixels: 0.8,
-      material: { ambient: 0.55, diffuse: 0.6, shininess: 24, specularColor: [60, 50, 40] },
+      material: { ambient: 0.55, diffuse: 0.6, shininess: 24, specularColor: [40, 40, 30] },
       updateTriggers: { getElevation: [height], getFillColor: [fill, selected] },
       transitions: { getElevation: { duration: 300 }, getFillColor: { duration: 300 } },
       onClick: (i: PickingInfo<Feature<Geometry, CountryProps>>) => onSelect(i.object?.properties.code ?? null),
@@ -91,7 +91,7 @@ export default function DeckMap({
       // the pillar stands on the roof of its country, so it is never buried in the extrusion
       getPosition: (c) => [c.lon, c.lat, height(c.code)],
       getElevation: (c) => 40000 + Math.sqrt(c.watch / maxWatch) * 380000,
-      getFillColor: [244, 241, 234, 230],
+      getFillColor: [31, 54, 50, 225],
       material: { ambient: 0.9, diffuse: 0.2 },
       updateTriggers: { getPosition: [height] },
       transitions: { getPosition: { duration: 300 } },
@@ -112,7 +112,7 @@ export default function DeckMap({
       transitions: { getPosition: { duration: 300 } },
       getFillColor: (s) => [...serverStatus(s).color, 255] as [number, number, number, number],
       getRadius: (s) => (serverStatus(s).label === "Healthy" ? 4.5 : 7.5),
-      getLineColor: [21, 18, 46, 255],
+      getLineColor: [255, 255, 255, 255],
       parameters: { depthCompare: "always" },
       onHover: (i) => onHover(i.object ? { kind: "server", server: i.object, x: i.x, y: i.y } : null),
     }),

@@ -94,7 +94,7 @@ export function AskChat() {
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); send(text); }}
-        className="sticky bottom-20 mt-8 flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 shadow-[0_8px_30px_rgba(0,0,0,0.35)] lg:bottom-6">
+        className="sticky bottom-20 mt-8 flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 shadow-[0_8px_30px_rgba(31,54,50,0.12)] lg:bottom-6">
         <textarea
           dir="auto" rows={1} value={text} maxLength={500} placeholder="Ask about subscribers, revenue, viewing, servers…  اسأل بالعربية أيضاً"
           onChange={(e) => setText(e.target.value)}
@@ -102,7 +102,7 @@ export function AskChat() {
           className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none placeholder:text-ink-3"
         />
         <button type="submit" disabled={busy || !text.trim()} aria-label="Ask"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber text-bg transition-opacity disabled:opacity-30">
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-ink transition-opacity disabled:opacity-30">
           <ArrowUp size={19} strokeWidth={2.25} />
         </button>
       </form>
@@ -127,7 +127,7 @@ function Answer({ res }: { res: AskResult }) {
         <>
           <AnswerChart spec={res.chart} columns={res.columns} rows={res.rows} />
           {guard.map((a, i) => (
-            <div key={i} className="flex gap-2.5 rounded-xl border border-[rgba(245,165,36,0.25)] bg-[rgba(245,165,36,0.06)] px-3.5 py-2.5 text-[13px] text-ink-2">
+            <div key={i} className="flex gap-2.5 rounded-xl border border-transparent bg-accent-soft px-3.5 py-2.5 text-[13px] text-ink-2">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-amber" />
               <span><span className="text-ink">Additivity guard stopped a first query.</span> {a.problem} The assistant rewrote it.</span>
             </div>
@@ -138,7 +138,7 @@ function Answer({ res }: { res: AskResult }) {
           </div>
           {open && (
             <div className="space-y-2">
-              <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-bg p-3.5 font-mono text-[12px] leading-relaxed text-ink-2">{res.sql}</pre>
+              <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-3.5 font-mono text-[12px] leading-relaxed text-ink-2">{res.sql}</pre>
               <p className="text-[12px] text-ink-3">
                 Plan {res.timings.planMs} ms · SQL {res.timings.sqlMs} ms (read-only transaction, 8 s limit) · answer {res.timings.answerMs} ms
                 {res.attempts.length > 0 && ` · ${res.attempts.length} rejected attempt${res.attempts.length > 1 ? "s" : ""}`}

@@ -69,7 +69,7 @@ export function IncidentExplorer({ incidents, initial }: { incidents: Incident[]
           })}
         </svg>
         {hover && (
-          <div className="pointer-events-none absolute z-10 w-max max-w-[260px] rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl"
+          <div className="pointer-events-none absolute z-10 w-max max-w-[260px] rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]"
             style={{ left: Math.min(hover.x + 12, width - 240), top: hover.y + 14 }}>
             <div className="font-medium">{hover.i.id} · {hover.i.server}</div>
             <div className="text-ink-2">{day(hover.i.startedAt)} · {hover.i.category} · {hover.i.errorCode}</div>
@@ -195,12 +195,12 @@ function DrillThrough({ inc }: { inc: Incident }) {
               <XAxis dataKey="t" tickLine={false} axisLine={{ stroke: "var(--axis)" }} minTickGap={40}
                 tickFormatter={(t: string) => local(t, inc.utcOffset)} />
               <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} />
-              <Tooltip cursor={{ fill: "rgba(244,241,234,0.05)" }}
+              <Tooltip cursor={{ fill: "rgba(31,54,50,0.05)" }}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const p = payload[0].payload as Row;
                   return (
-                    <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl">
+                    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
                       <div className="text-ink-2">{local(p.t, inc.utcOffset)} local · 10 minutes</div>
                       <div>{p.ok + p.failed} sessions · <span className="text-critical">{p.failed} failed</span></div>
                     </div>

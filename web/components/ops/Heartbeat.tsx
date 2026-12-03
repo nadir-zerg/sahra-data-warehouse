@@ -55,7 +55,7 @@ export function Heartbeat({ servers, cells, dates }: { servers: ServerRow[]; cel
         })}
       </svg>
       {hover && (
-        <div className="pointer-events-none absolute z-10 w-max rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl"
+        <div className="pointer-events-none absolute z-10 w-max rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]"
           style={{ left: Math.min(hover.x + 10, width - 220), top: hover.y + 20 }}>
           <div className="font-medium">{hover.s.server} · {hover.s.city}</div>
           <div className="text-ink-2">{new Date(hover.c.d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</div>

@@ -69,7 +69,7 @@ export function EidWave({ days }: { days: EidDay[] }) {
                 if (!active || !payload?.length) return null;
                 const r = payload[0].payload as Record<string, number | string>;
                 return (
-                  <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl">
+                  <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
                     <div className="mb-1 text-ink-2">Day {offLabel(Number(r.off))} · {unit}, 7-day average</div>
                     {years.map((y, i) => r[`v${y}`] != null && (
                       <div key={y} className="flex items-center gap-2">

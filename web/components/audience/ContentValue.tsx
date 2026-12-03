@@ -67,7 +67,7 @@ export function ContentValue({ titles }: { titles: Title[] }) {
                   if (!active || !payload?.length) return null;
                   const t = payload[0].payload as Pt;
                   return (
-                    <div className="max-w-[240px] rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl">
+                    <div className="max-w-[240px] rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
                       <div className="font-medium text-ink">{t.title}</div>
                       <div className="mb-1 text-ink-2">{t.type} · {t.genre} · {t.kind}</div>
                       <div className="flex gap-3">Cost <b className="ml-auto font-medium tabular">{usd(t.cost)}</b></div>

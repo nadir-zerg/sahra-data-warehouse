@@ -220,7 +220,7 @@ function WeekHeat({ week, days }: { week: WeekRow[]; days: DayCount[] }) {
           ))}
         </svg>
         {tip && (
-          <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl"
+          <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]"
             style={{ left: Math.min(Math.max(tip.x, 80), width - 80), top: tip.y - 6 }}>
             <div className="text-ink-2">{DOW[tip.dow]} {hh(tip.h)} · {ramadan ? "Ramadan" : "normal"}</div>
             <b className="font-medium tabular">{fmtN(tip.v)}</b> sessions a day

@@ -1,6 +1,6 @@
 # Seen Chart (س) · Design System v2 — "Clean"
 
-Status: **proposal, not applied yet.** It replaces the dark "Midnight" theme with a light, clean look
+Status: **applied** to every page (Overview, Map, Audience, Operations, Finance, Under the hood, Ask). It replaces the dark "Midnight" theme with a light, clean look
 (reference: a light dashboard with a deep-teal sidebar, white rounded cards and a mustard accent).
 Every colour below was checked: chart colours with the dataviz validator (light mode, white surface,
 all checks pass), text colours with WCAG contrast.

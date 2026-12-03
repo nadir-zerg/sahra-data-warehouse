@@ -29,7 +29,7 @@ export function ReleaseChart({ series }: { series: ReleasePoint[] }) {
                 if (!active || !payload?.length) return null;
                 const p = payload[0].payload as ReleasePoint;
                 return (
-                  <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl">
+                  <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
                     <div className="text-ink-2">{mLabel(p.m)} · average startup time</div>
                     <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--series-1)]" /> Android TV <b className="ml-auto pl-3 font-medium tabular">{(p.androidTv / 1000).toFixed(2)} s</b></div>
                     <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--ink-3)]" /> Other TVs <b className="ml-auto pl-3 font-medium tabular">{(p.otherTv / 1000).toFixed(2)} s</b></div>

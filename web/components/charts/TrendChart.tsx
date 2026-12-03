@@ -59,7 +59,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
         </div>
       </div>
       <p className="mb-2 text-[12px] text-ink-3">
-        {measure.note} · <span className="inline-block h-2.5 w-3 translate-y-[1px] rounded-[2px] bg-[rgba(245,165,36,0.14)] align-baseline" /> Ramadan
+        {measure.note} · <span className="inline-block h-2.5 w-3 translate-y-[1px] rounded-[2px] bg-accent-soft align-baseline" /> Ramadan
       </p>
       <div className="h-[300px] sm:h-[340px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -76,7 +76,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
                 key={b.from}
                 x1={b.from < first ? first : b.from}
                 x2={b.to}
-                fill="rgba(245,165,36,0.09)"
+                fill="#F6EBCB" fillOpacity={0.75}
                 stroke="none"
                 ifOverflow="hidden"
                 label={{ value: b.label, position: "insideTop", fill: "var(--ink-2)", fontSize: 11, offset: -14 }}
@@ -105,7 +105,7 @@ export function TrendChart({ points, ramadan }: { points: TrendPoint[]; ramadan:
                 const p = payload[0].payload as TrendPoint;
                 const inRamadan = ramadan.some((b) => p.d >= b.from && p.d <= b.to);
                 return (
-                  <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[12px] shadow-xl">
+                  <div className="rounded-xl border border-line bg-surface px-3 py-2 text-[12px] shadow-[0_8px_24px_rgba(31,54,50,0.14)]">
                     <div className="text-ink-2">
                       {fmtDay(p.d)}
                       {inRamadan && <span className="ml-1.5 text-amber">· Ramadan</span>}
