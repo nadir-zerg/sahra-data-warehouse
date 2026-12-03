@@ -182,7 +182,7 @@ html[dir="rtl"] body, html[dir="rtl"] body * { letter-spacing: 0 !important; }
 /* Outfit's fallback (Arial) has Arabic letters, so Arabic must come first or it never gets used */
 html[dir="rtl"] body { line-height: 1.6; font-family: var(--font-arabic), var(--font-outfit), system-ui, sans-serif; }
 
-/* the presentation: a dark stage driven by scroll, without a visible scrollbar */
-html.deck-mode { scrollbar-width: none; background: #f4efe6; }
+/* the presentation: the dashboard frame driven by scroll, without a visible scrollbar */
+html.deck-mode { scrollbar-width: none; background: #0a3b34; }
 html.deck-mode::-webkit-scrollbar { display: none; }
-html.deck-mode body { background: #f4efe6; letter-spacing: normal; }
+html.deck-mode body { background: #0a3b34; letter-spacing: normal; }

@@ -1,10 +1,12 @@
 /** Fixed positions on the 1600×900 stage, shared by the scenes and the particle layouts. */
 
 export const W = 1600, H = 900;
-// Projector palette: dark ink on warm paper survives a lit room; every hue below keeps at least 3:1 on PAPER.
-export const PAPER = "#f4efe6", CARD = "#fbf8f2", RAISED = "#ebe4d8";
-export const INK = "#1a1611", INK2 = "#4a4137", INK3 = "#6f6558";
-export const GREEN = "#0b7a50", GOLD = "#b07a00", GOLD_TEXT = "#8a5c00", CORAL = "#a8201a", MIST = "#8f8474";
+// The dashboard's "Liquid Oasis" tokens (app/globals.css): an emerald frame around a light mint panel.
+// The panel carries the content, which keeps dark ink on a light surface for the projector.
+export const FRAME = "#0a3b34", FRAME2 = "#0f4a41", PANEL = "#eef6f2", PAPER = PANEL, CARD = "#ffffff", RAISED = "#e7f1ec", LINE = "#d8e6df";
+export const INK = "#0b2b26", INK2 = "#44605a", INK3 = "#627a74";
+export const VIVID = "#22c55e", GREEN = "#0e9f6e", GREEN_TEXT = "#0b7a43", MOON = "#f5b82e", SIDE_INK2 = "#b9d4cc";
+export const GOLD = "#c88600", GOLD_TEXT = "#8f6100", CORAL = "#ef5b34", CORAL_TEXT = "#c62f2f", MIST = "#a9bdb6";
 
 // the Arab world map: same projection as lib/geo.ts, placed on the stage
 export const MAP = { x: 760, y: 170, s: 1.32 };
@@ -26,12 +28,12 @@ export const CAPITALS: { code: string; lon: number; lat: number }[] = [
 ];
 
 export const SOURCES = [
-  { name: "CRM", what: "Who our customers are, and where they live", x: 110, y: 300 },
-  { name: "Billing", what: "Every payment attempt, in 22 currencies", x: 590, y: 300 },
-  { name: "Player", what: "Every play, pause and finish", x: 1070, y: 300 },
-  { name: "CDN", what: "How each server held up, hour by hour", x: 110, y: 580 },
-  { name: "Operations", what: "Incidents, from start to fix", x: 590, y: 580 },
-  { name: "Catalogue", what: "Every film and series, and what it cost", x: 1070, y: 580 },
+  { name: "CRM", what: "Who our customers are, and where they live", x: 110, y: 290 },
+  { name: "Billing", what: "Every payment attempt, in 22 currencies", x: 590, y: 290 },
+  { name: "Player", what: "Every play, pause and finish", x: 1070, y: 290 },
+  { name: "CDN", what: "How each server held up, hour by hour", x: 110, y: 540 },
+  { name: "Operations", what: "Incidents, from start to fix", x: 590, y: 540 },
+  { name: "Catalogue", what: "Every film and series, and what it cost", x: 1070, y: 540 },
 ];
 
 export const PIPE = [
@@ -56,12 +58,12 @@ export const DIM_POS: Record<string, { x: number; y: number }> = {
   geography: { x: 940, y: 150 },
   hour: { x: 1340, y: 150 },
   plan: { x: 740, y: 470 },
-  payment_method: { x: 760, y: 800 },
-  customer: { x: 960, y: 800 },
-  content: { x: 1140, y: 800 },
-  device: { x: 1310, y: 800 },
-  server: { x: 1530, y: 470 },
-  error: { x: 1530, y: 800 },
+  payment_method: { x: 760, y: 770 },
+  customer: { x: 960, y: 770 },
+  content: { x: 1140, y: 770 },
+  device: { x: 1310, y: 770 },
+  server: { x: 1500, y: 470 },
+  error: { x: 1500, y: 770 },
 };
 export const CONST_LINKS: [string, string][] = [
   ...["date", "hour", "customer", "content", "device", "geography", "server", "plan", "error"].map((d) => ["viewing", d] as [string, string]),

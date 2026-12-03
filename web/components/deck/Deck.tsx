@@ -9,7 +9,7 @@ import { ArrowUpRight, BookOpen, LayoutGrid, X } from "lucide-react";
 import { ACTS, STEPS, TEAM } from "./steps";
 import { buildLayouts, N, type P } from "./layouts";
 import {
-  CAPITALS, CARD, CONST_LINKS, CORAL, DIM_POS, DRAWER, FACT_POS, GOLD, GOLD_TEXT, GREEN, H, HOUR_X, INK, INK2, INK3, MAP, MIST, PAPER, PIPE, PIPE_X, project, RAISED, SOURCES, W, WEEK_X,
+  CAPITALS, CONST_LINKS, CORAL, CORAL_TEXT, DIM_POS, DRAWER, FACT_POS, FRAME, FRAME2, GOLD, GOLD_TEXT, GREEN, GREEN_TEXT, H, HOUR_X, INK, INK2, INK3, LINE, MAP, MIST, MOON, PANEL, PIPE, PIPE_X, project, RAISED, SIDE_INK2, SOURCES, VIVID, W, WEEK_X,
 } from "./geometry";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, DrawSVGPlugin, SplitText);
@@ -29,8 +29,11 @@ export type DeckData = {
 const LAST = STEPS.length - 1;
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 const millions = (n: number) => `${(n / 1e6).toFixed(1)}M`;
-const SERIF = "var(--font-deck-serif), Georgia, serif";
-const HAIR = "rgba(26,22,17,0.12)";
+const SERIF = "var(--font-outfit), system-ui, sans-serif";
+const HAIR = "rgba(11,43,38,0.12)";
+const SOFT = "#d6f6e2"; // accent-soft
+/** Scenes set directly on the emerald frame; every other scene sits on the light panel. */
+const DARK = new Set([0, 17, 19]);
 
 /** A scene layer: visible from step `from` to step `to` (inclusive). */
 function S({ from, to = from, className = "", children }: { from: number; to?: number; className?: string; children: React.ReactNode }) {
@@ -45,17 +48,17 @@ function Num({ v, f = "int" }: { v: number; f?: "int" | "m" }) {
 }
 /** A headline: serif, revealed word by word. */
 function Head({ children, size = 72, className = "" }: { children: React.ReactNode; size?: number; className?: string }) {
-  return <h2 className={`split font-medium ${className}`} style={{ fontFamily: SERIF, fontSize: size, lineHeight: 1.06, letterSpacing: "-0.02em" }}>{children}</h2>;
+  return <h2 className={`split font-semibold ${className}`} style={{ fontSize: size, lineHeight: 1.05, letterSpacing: "-0.025em" }}>{children}</h2>;
 }
 function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="rise mb-4 text-[20px]" style={{ color: INK3 }}>{children}</p>;
+  return <p className="rv mb-4 text-[20px]" style={{ color: INK3 }}>{children}</p>;
 }
 /** The course term behind a scene, set like a footnote. */
 function Term({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rise flex items-center gap-3 text-[19px]" style={{ color: INK2 }}>
-      <BookOpen size={20} strokeWidth={1.75} style={{ color: GREEN }} aria-hidden />
-      <span><span style={{ color: INK3 }}>Course term:</span> {children}</span>
+    <p className="rv inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[18px] font-medium" style={{ background: SOFT, color: GREEN_TEXT }}>
+      <BookOpen size={19} strokeWidth={2} aria-hidden />
+      <span>Course term: {children}</span>
     </p>
   );
 }
@@ -106,7 +109,7 @@ export function Deck({ data }: { data: DeckData }) {
         root.querySelectorAll<HTMLElement>("[data-from]").forEach((el) => {
           const a = Number(el.dataset.from), b = Number(el.dataset.to);
           const heads = Array.from(el.querySelectorAll<HTMLElement>(".split"));
-          const rise = el.querySelectorAll(".rise");
+          const rise = el.querySelectorAll(".rv");
           if (a > 0) {
             tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.18, ease: "none" }, a - 0.55);
             heads.forEach((h) => {
@@ -128,6 +131,12 @@ export function Deck({ data }: { data: DeckData }) {
           const bars = el.querySelectorAll(".grow");
           if (bars.length) tl.fromTo(bars, { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, transformOrigin: "50% 100%", duration: 0.3, stagger: { amount: 0.14 }, ease: "power2.out" }, Math.max(0, a - 0.48));
         });
+        // the panel folds away for the scenes set on the frame (title, live, thank you) and opens again after
+        const panel = root.querySelector("#deck-panel");
+        gsap.set(panel, { autoAlpha: DARK.has(0) ? 0 : 1, scale: DARK.has(0) ? 0.94 : 1 });
+        for (let k = 1; k <= LAST; k++) {
+          if (DARK.has(k) !== DARK.has(k - 1)) tl.to(panel, { autoAlpha: DARK.has(k) ? 0 : 1, scale: DARK.has(k) ? 0.94 : 1, duration: 0.62, ease: "power3.inOut" }, k - 0.9);
+        }
         tl.set({}, {}, LAST);
 
         stRef.current = ScrollTrigger.create({
@@ -200,22 +209,27 @@ export function Deck({ data }: { data: DeckData }) {
   const rng = seeded(11);
 
   return (
-    <div ref={rootRef} dir="ltr" lang="en" className="deck" style={{ fontFamily: "var(--font-deck-sans), system-ui, sans-serif", color: INK }}>
+    <div ref={rootRef} dir="ltr" lang="en" className="deck" style={{ fontFamily: "var(--font-outfit), system-ui, sans-serif", color: INK }}>
       <div id="deck-track" style={{ height: `${STEPS.length * 100}vh` }} aria-hidden />
 
-      <div className="fixed inset-0 overflow-hidden" style={{ background: PAPER }}>
+      <div className="fixed inset-0 overflow-hidden" style={{ background: `radial-gradient(60rem 40rem at -10% -10%, rgba(34,197,94,0.5), transparent 60%), radial-gradient(40rem 30rem at 15% 110%, rgba(245,184,46,0.3), transparent 60%), radial-gradient(50rem 35rem at 110% 0%, rgba(255,107,61,0.25), transparent 60%), linear-gradient(160deg, ${FRAME2}, ${FRAME})` }}>
         <div ref={stageRef} className="absolute left-1/2 top-1/2" style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}>
 
+          {/* the dashboard's content panel: the light surface every chart scene sits on */}
+          <div id="deck-panel" className="isolate absolute left-[20px] right-[20px] top-[20px] bottom-[44px] overflow-hidden rounded-[40px]" style={{ background: PANEL, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9), 0 30px 60px -30px rgba(0,0,0,0.45)" }}>
+            <div className="panel-light"><i style={{ left: -120, top: -140, width: 520, height: 420, background: "#bff0d2" }} /><i style={{ right: -160, top: 80, width: 520, height: 460, background: "#ffe1d2" }} /><i style={{ left: 420, bottom: -220, width: 620, height: 420, background: "#fff0c2" }} /></div>
+          </div>
+
           {/* ───────────── drawings behind the dots ───────────── */}
-          <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="absolute inset-0 overflow-visible">
+          <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="absolute inset-0" style={{ clipPath: "inset(20px 20px 44px 20px round 40px)" }}>
             <G from={2}><MapShapes data={data} /></G>
             <G from={14}><MapShapes data={data} dim /></G>
 
             {/* the filter */}
             <G from={5}>
-              <line className="draw" x1={800} y1={290} x2={800} y2={700} stroke={GREEN} strokeWidth={4} strokeLinecap="round" />
-              <rect x={670} y={745} width={260} height={110} rx={12} fill="none" stroke={CORAL} strokeWidth={2} strokeDasharray="8 7" />
-              <text x={800} y={880} textAnchor="middle" fontSize={17} fill={CORAL}>refused, with a reason</text>
+              <line className="draw" x1={800} y1={290} x2={800} y2={660} stroke={VIVID} strokeWidth={5} strokeLinecap="round" />
+              <rect x={670} y={690} width={260} height={110} rx={20} fill="none" stroke={CORAL} strokeWidth={2} strokeDasharray="8 7" />
+              <text x={800} y={826} textAnchor="middle" fontSize={17} fontWeight={500} fill={CORAL_TEXT}>refused, with a reason</text>
             </G>
 
             {/* the pipeline arrows */}
@@ -233,7 +247,7 @@ export function Deck({ data }: { data: DeckData }) {
               })}
               {Object.entries(DIM_POS).map(([d, p]) => (
                 <g key={d}>
-                  <circle cx={p.x} cy={p.y} r={28} fill={CARD} stroke={INK} strokeOpacity={0.35} strokeWidth={1.5} />
+                  <circle cx={p.x} cy={p.y} r={28} fill="#ffffff" stroke={INK} strokeOpacity={0.3} strokeWidth={1.5} />
                   <text x={p.x} y={p.y + 50} textAnchor="middle" fontSize={18} fill={INK2}>{d.replace("_", " ")}</text>
                 </g>
               ))}
@@ -252,8 +266,8 @@ export function Deck({ data }: { data: DeckData }) {
                 const lit = i === (data.partitions || 44) - 9, r = DRAWER(i);
                 return (
                   <g key={i} className={lit ? "life-drawer" : undefined}>
-                    <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={8} fill={lit ? "#dcebe2" : CARD} stroke={lit ? GREEN : INK} strokeOpacity={lit ? 1 : 0.2} strokeWidth={lit ? 3 : 1.25} />
-                    <rect x={r.x + 36} y={r.y + 12} width={28} height={6} rx={3} fill={lit ? GREEN : INK} opacity={lit ? 1 : 0.25} />
+                    <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={14} fill={lit ? SOFT : "#ffffff"} stroke={lit ? VIVID : INK} strokeOpacity={lit ? 1 : 0.14} strokeWidth={lit ? 3 : 1.25} />
+                    <rect x={r.x + 36} y={r.y + 12} width={28} height={6} rx={3} fill={lit ? GREEN : INK} opacity={lit ? 1 : 0.2} />
                   </g>
                 );
               })}
@@ -271,10 +285,10 @@ export function Deck({ data }: { data: DeckData }) {
             <G from={12}>
               <line x1={200} y1={812} x2={1400} y2={812} stroke={INK} strokeOpacity={0.25} />
               {[0, 3, 6, 9, 12, 15, 18, 21].map((h) => (
-                <text key={h} x={hx(h)} y={846} textAnchor="middle" fontSize={18} fill={INK3} fontFamily="var(--font-jetbrains), monospace">{String(h).padStart(2, "0")}:00</text>
+                <text key={h} x={hx(h)} y={840} textAnchor="middle" fontSize={18} fill={INK3} fontFamily="var(--font-jetbrains), monospace">{String(h).padStart(2, "0")}:00</text>
               ))}
               <rect x={hx(17.6)} y={340} width={hx(19.4) - hx(17.6)} height={472} fill={CORAL} opacity={0.08} />
-              <text x={hx(18.5)} y={328} textAnchor="middle" fontSize={21} fontWeight={500} fill={CORAL}>Iftar</text>
+              <text x={hx(18.5)} y={328} textAnchor="middle" fontSize={21} fontWeight={600} fill={CORAL_TEXT}>Iftar</text>
               <rect x={hx(20.6)} y={340} width={hx(23) - hx(20.6)} height={472} fill={GOLD} opacity={0.1} />
               <text x={hx(21.8)} y={328} textAnchor="middle" fontSize={21} fontWeight={500} fill={GOLD_TEXT}>After Taraweeh</text>
               <circle className="life-sun" cx={hx(14)} cy={420} r={18} fill={GOLD} opacity={0} />
@@ -293,7 +307,7 @@ export function Deck({ data }: { data: DeckData }) {
               {(() => { const i = data.eid.findIndex((e) => e.off === 0); return i < 0 ? null : (
                 <g>
                   <line x1={160 + i * eidW} y1={372} x2={160 + i * eidW} y2={800} stroke={CORAL} strokeWidth={1.5} strokeDasharray="5 6" />
-                  <text x={160 + i * eidW + 10} y={388} fontSize={21} fontWeight={500} fill={CORAL}>Eid al-Fitr</text>
+                  <text x={160 + i * eidW + 10} y={388} fontSize={21} fontWeight={600} fill={CORAL_TEXT}>Eid al-Fitr</text>
                 </g>
               ); })()}
               {(() => { const i = data.eid.findIndex((e) => e.ramadan); return i < 0 ? null : (
@@ -335,17 +349,17 @@ export function Deck({ data }: { data: DeckData }) {
 
           {/* ───────────── Act I · the call ───────────── */}
           <S from={0} className="inset-0">
-            <img src="/brand/sahra-horizontal.svg" alt="Sahra" className="absolute left-[110px] top-[88px] h-[44px]" />
-            <div className="absolute left-[110px] top-[236px] w-[1000px]">
-              <Kicker>USTHB · Master 1 · Data warehouse and OLAP</Kicker>
-              <h1 className="split font-medium" style={{ fontFamily: SERIF, fontSize: 148, lineHeight: 0.98, letterSpacing: "-0.03em" }}>The Sahra case</h1>
-              <p className="rise mt-8 max-w-[760px] text-[30px] leading-[1.4]" style={{ color: INK2 }}>
+            <img src="/brand/sahra-horizontal-reversed.svg" alt="Sahra" className="absolute left-[110px] top-[88px] h-[44px]" />
+            <div className="absolute left-[110px] top-[236px] w-[1000px] text-white">
+              <p className="rv mb-4 text-[20px]" style={{ color: SIDE_INK2 }}>USTHB · Master 1 · Data warehouse and OLAP</p>
+              <h1 className="split font-semibold" style={{ fontSize: 140, lineHeight: 0.98, letterSpacing: "-0.035em" }}>The Sahra case</h1>
+              <p className="rv mt-8 max-w-[760px] text-[30px] leading-[1.4]" style={{ color: SIDE_INK2 }}>
                 A streaming company asked us why its numbers never agreed. This is what we built, and what the data told us.
               </p>
             </div>
             <div className="absolute bottom-[88px] left-[110px] right-[110px] flex items-end justify-between">
-              <div className="rise flex gap-10 text-[20px] font-medium">{TEAM.map((t) => <span key={t.name}>{t.name}</span>)}</div>
-              <span className="rise flex items-center gap-3 text-[18px]" style={{ color: INK3 }}>Press <Keycap>→</Keycap> to begin</span>
+              <div className="rv flex gap-10 text-[20px] font-medium text-white">{TEAM.map((t) => <span key={t.name}>{t.name}</span>)}</div>
+              <span className="rv flex items-center gap-3 text-[18px]" style={{ color: SIDE_INK2 }}>Press <Keycap>→</Keycap> to begin</span>
             </div>
           </S>
 
@@ -353,14 +367,14 @@ export function Deck({ data }: { data: DeckData }) {
             <div className="absolute left-[110px] top-[150px] w-[600px]">
               <Kicker>Sunday, 21:40</Kicker>
               <Head>It started with a message</Head>
-              <p className="rise mt-6 text-[26px] leading-[1.45]" style={{ color: INK2 }}>
+              <p className="rv mt-6 text-[26px] leading-[1.45]" style={{ color: INK2 }}>
                 Sahra is fictional. Its problem is not: most companies have the data. What they lack is one version of the truth.
               </p>
             </div>
             <div className="absolute right-[110px] top-[120px] w-[700px]">
-              <div className="rise rounded-[16px] border p-8" style={{ background: CARD, borderColor: HAIR, boxShadow: "0 8px 24px rgba(26,22,17,0.06)" }}>
+              <div className="rv card p-8">
                 <div className="flex items-center gap-4">
-                  <span className="grid h-12 w-12 place-items-center rounded-full" style={{ background: RAISED }}><img src="/brand/sahra-symbol-color.svg" alt="" className="h-8 w-8" /></span>
+                  <span className="glass-dark grid h-12 w-12 place-items-center rounded-full"><img src="/brand/sahra-symbol-color.svg" alt="" className="h-8 w-8" /></span>
                   <div><p className="text-[21px] font-medium">Head of Strategy, Sahra</p><p className="text-[17px]" style={{ color: INK3 }}>to the data team</p></div>
                 </div>
                 <div className="relative mt-6 min-h-[150px]">
@@ -374,27 +388,27 @@ export function Deck({ data }: { data: DeckData }) {
               </div>
               <div className="mt-5 space-y-3">
                 {["Why do so many people cancel right after Eid?", "What did the Cairo outage really cost us?", "Which shows are worth what we pay for them?"].map((q, i) => (
-                  <p key={q} className="life-q flex w-fit items-baseline gap-4 rounded-[16px] rounded-bl-[4px] px-6 py-3 text-[22px] font-medium opacity-0" style={{ background: RAISED }}>
-                    <span className="tabular-nums" style={{ color: GREEN }}>{i + 1}</span>{q}
+                  <p key={q} className="life-q flex w-fit items-baseline gap-4 rounded-[22px] rounded-bl-[6px] px-6 py-3 text-[22px] font-medium opacity-0" style={{ background: "#ffffff", boxShadow: "0 1px 2px rgba(6,40,34,0.06)" }}>
+                    <span className="tabular-nums" style={{ color: GREEN_TEXT }}>{i + 1}</span>{q}
                   </p>
                 ))}
               </div>
             </div>
           </S>
 
-          <S from={2} className="left-[110px] top-[170px] w-[600px]">
+          <S from={2} className="left-[90px] top-[100px] w-[640px]">
             <Kicker>The client</Kicker>
             <Head>Sahra, in numbers</Head>
-            <dl className="mt-10 space-y-6">
+            <dl className="mt-8 grid grid-cols-2 gap-5">
               {[
                 { v: <Num v={22} />, l: "markets, from Rabat to Muscat" },
                 { v: <Num v={data.subscribers} />, l: "subscribers today" },
                 { v: <Num v={data.sessions} f="m" />, l: "viewing sessions recorded" },
                 { v: <>3</>, l: "Ramadans of history to compare" },
               ].map((x, i) => (
-                <div key={i} className="rise flex items-baseline gap-6 border-t pt-5" style={{ borderColor: HAIR }}>
-                  <dt className="min-w-[210px] text-[60px] font-medium leading-none" style={{ fontFamily: SERIF, color: i === 0 ? GREEN : INK }}>{x.v}</dt>
-                  <dd className="text-[23px]" style={{ color: INK2 }}>{x.l}</dd>
+                <div key={i} className={`rv ${i === 0 ? "glass-vivid" : "card"} flex h-[190px] flex-col justify-between rounded-[28px] p-6`}>
+                  <dd className="text-[20px] leading-snug" style={{ color: i === 0 ? "#ffffff" : INK2 }}>{x.l}</dd>
+                  <dt className="text-[58px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{x.v}</dt>
                 </div>
               ))}
             </dl>
@@ -405,15 +419,15 @@ export function Deck({ data }: { data: DeckData }) {
             <div className="absolute left-[110px] top-[88px] w-[1300px]">
               <Kicker>Act II · The mess</Kicker>
               <Head size={68}>First, we opened every drawer</Head>
-              <p className="rise mt-4 text-[25px]" style={{ color: INK2 }}>Six systems, built by six teams, in six formats. Nobody had ever put them side by side.</p>
+              <p className="rv mt-4 text-[25px]" style={{ color: INK2 }}>Six systems, built by six teams, in six formats. Nobody had ever put them side by side.</p>
             </div>
             {SOURCES.map((s) => (
-              <div key={s.name} className="rise absolute rounded-[16px] border p-6" style={{ left: s.x, top: s.y, width: 420, height: 240, background: "rgba(251,248,242,0.45)", borderColor: "rgba(26,22,17,0.16)" }}>
+              <div key={s.name} className="rv absolute rounded-[24px] border p-6" style={{ left: s.x, top: s.y, width: 420, height: 220, background: "rgba(255,255,255,0.55)", borderColor: "rgba(255,255,255,0.9)", boxShadow: "0 1px 2px rgba(6,40,34,0.05), 0 12px 32px -14px rgba(6,40,34,0.18)" }}>
                 <p className="text-[26px] font-medium">{s.name}</p>
                 <p className="mt-1 text-[19px]" style={{ color: INK2 }}>{s.what}</p>
               </div>
             ))}
-            <div className="absolute bottom-[40px] left-[110px]"><Term>data sources, copied as they are into a staging area</Term></div>
+            <div className="absolute bottom-[70px] left-[110px]"><Term>data sources, copied as they are into a staging area</Term></div>
           </S>
 
           <S from={4} className="inset-0">
@@ -421,27 +435,27 @@ export function Deck({ data }: { data: DeckData }) {
               <Kicker>What we found inside</Kicker>
               <Head size={68}><Num v={data.spellingCount} /> ways to write 22 countries</Head>
               <ul className="mt-10 space-y-5 text-[24px]" style={{ color: INK2 }}>
-                <li className="rise"><Mono>12,50</Mono> instead of <Mono>12.50</Mono> in <Num v={data.commaAmounts} /> payments</li>
-                <li className="rise"><Mono>&quot;  ALGIERS &quot;</Mono> instead of <Mono>Algiers</Mono> in <Num v={data.messyCities} /> customer records</li>
-                <li className="rise">The same viewing session sent twice</li>
-                <li className="rise">A film watched for <Mono>−3</Mono> minutes</li>
+                <li className="rv"><Mono>12,50</Mono> instead of <Mono>12.50</Mono> in <Num v={data.commaAmounts} /> payments</li>
+                <li className="rv"><Mono>&quot;  ALGIERS &quot;</Mono> instead of <Mono>Algiers</Mono> in <Num v={data.messyCities} /> customer records</li>
+                <li className="rv">The same viewing session sent twice</li>
+                <li className="rv">A film watched for <Mono>−3</Mono> minutes</li>
               </ul>
             </div>
             <div className="absolute right-[110px] top-[150px] h-[560px] w-[620px]">
               {data.dzSpellings.map((s, i) => {
                 const a = (i / Math.max(1, data.dzSpellings.length)) * Math.PI * 2;
                 return (
-                  <span key={s} className="rise absolute" style={{ left: Math.round(290 + Math.cos(a) * 230 - 50), top: Math.round(240 + Math.sin(a) * 210 - 20) }}>
-                    <span className="life-chip block whitespace-nowrap rounded-[8px] border px-4 py-1.5 text-[22px]" dir="auto" style={{ background: CARD, borderColor: "rgba(26,22,17,0.18)" }}>{s}</span>
+                  <span key={s} className="rv absolute" style={{ left: Math.round(290 + Math.cos(a) * 230 - 50), top: Math.round(240 + Math.sin(a) * 210 - 20) }}>
+                    <span className="life-chip block whitespace-nowrap rounded-full border px-5 py-1.5 text-[22px]" dir="auto" style={{ background: "#ffffff", borderColor: LINE }}>{s}</span>
                   </span>
                 );
               })}
-              <span className="life-dz rise absolute left-[244px] top-[212px] rounded-[10px] px-7 py-3 font-mono text-[32px] font-medium" style={{ background: INK, color: PAPER }}>DZ</span>
+              <span className="life-dz rv glass-dark absolute left-[244px] top-[212px] rounded-full px-8 py-3 font-mono text-[32px] font-medium">DZ</span>
               <p className="life-dz-caption absolute left-0 right-0 top-[300px] text-center text-[21px] opacity-0" style={{ color: INK2 }}>
                 {data.dzSpellings.length} spellings, one code
               </p>
             </div>
-            <div className="absolute bottom-[40px] left-[110px]"><Term>data quality</Term></div>
+            <div className="absolute bottom-[70px] left-[110px]"><Term>data quality</Term></div>
           </S>
 
           <S from={5} className="inset-0">
@@ -450,19 +464,19 @@ export function Deck({ data }: { data: DeckData }) {
               <Head size={58}>A filter that never throws anything away in silence</Head>
             </div>
             <div className="absolute left-[110px] top-[330px] w-[500px] space-y-2 text-[22px]" style={{ color: INK2 }}>
-              <p className="rise text-[48px] font-medium" style={{ fontFamily: SERIF, color: INK }}><Num v={data.staging} f="m" /></p>
-              <p className="rise">raw rows in, from the staging area</p>
-              <p className="rise pt-6 text-[20px] leading-[1.5]">Each row is typed, cleaned and matched to its country, city, customer and title, or refused.</p>
+              <p className="rv text-[48px] font-semibold" style={{ color: INK }}><Num v={data.staging} f="m" /></p>
+              <p className="rv">raw rows in, from the staging area</p>
+              <p className="rv pt-6 text-[20px] leading-[1.5]">Each row is typed, cleaned and matched to its country, city, customer and title, or refused.</p>
             </div>
-            <p className="rise absolute left-[822px] top-[262px] text-[19px] font-medium" style={{ color: GREEN }}>ETL in PL/pgSQL, inside PostgreSQL</p>
-            <div className="absolute left-[900px] top-[580px] w-[600px] text-[22px]" style={{ color: INK2 }}>
-              <p className="rise"><b className="text-[48px] font-medium" style={{ fontFamily: SERIF, color: GREEN }}><Num v={data.warehouseRows} f="m" /></b> clean rows reach the warehouse</p>
+            <p className="rv absolute left-[822px] top-[262px] text-[19px] font-medium" style={{ color: GREEN_TEXT }}>ETL in PL/pgSQL, inside PostgreSQL</p>
+            <div className="absolute left-[900px] top-[540px] w-[600px] text-[22px]" style={{ color: INK2 }}>
+              <p className="rv"><b className="text-[48px] font-semibold" style={{ color: GREEN_TEXT }}><Num v={data.warehouseRows} f="m" /></b> clean rows reach the warehouse</p>
             </div>
-            <div className="absolute left-[960px] top-[740px] w-[560px]">
-              <p className="rise text-[22px]"><b className="font-semibold" style={{ color: CORAL }}><Num v={data.rejected} /></b> rows refused, each kept with its reason:</p>
-              <p className="rise mt-1 text-[18px]" style={{ color: INK2 }}>{reasons.map((r) => `${r.reason} (${fmt(r.n)})`).join(" · ")}</p>
+            <div className="absolute left-[960px] top-[680px] w-[560px]">
+              <p className="rv text-[22px]"><b className="font-semibold" style={{ color: CORAL_TEXT }}><Num v={data.rejected} /></b> rows refused, each kept with its reason:</p>
+              <p className="rv mt-1 text-[18px]" style={{ color: INK2 }}>{reasons.map((r) => `${r.reason} (${fmt(r.n)})`).join(" · ")}</p>
             </div>
-            <div className="absolute bottom-[40px] left-[110px]"><Term>ETL: extract, transform, load</Term></div>
+            <div className="absolute bottom-[70px] left-[110px]"><Term>ETL: extract, transform, load</Term></div>
           </S>
 
           {/* ───────────── Act III · the warehouse ───────────── */}
@@ -470,29 +484,29 @@ export function Deck({ data }: { data: DeckData }) {
             <div className="absolute left-[70px] top-[88px] w-[1300px]">
               <Kicker>Act III · The warehouse</Kicker>
               <Head size={68}>Then we built the house</Head>
-              <p className="rise mt-4 text-[25px]" style={{ color: INK2 }}>Data moves in one direction only, and every step leaves a trace.</p>
+              <p className="rv mt-4 text-[25px]" style={{ color: INK2 }}>Data moves in one direction only, and every step leaves a trace.</p>
             </div>
             {PIPE.map((p, i) => (
-              <div key={p.name} className="rise absolute rounded-[16px] border p-5"
-                style={{ left: PIPE_X(i), top: 360, width: 224, height: 340, background: i === 3 ? "rgba(11,122,80,0.07)" : "rgba(251,248,242,0.45)", borderColor: i === 3 ? GREEN : "rgba(26,22,17,0.16)", borderWidth: i === 3 ? 2 : 1 }}>
+              <div key={p.name} className="rv absolute rounded-[24px] border p-5"
+                style={{ left: PIPE_X(i), top: 360, width: 224, height: 340, background: i === 3 ? "rgba(34,197,94,0.10)" : "rgba(255,255,255,0.55)", borderColor: i === 3 ? VIVID : "rgba(255,255,255,0.9)", borderWidth: i === 3 ? 2 : 1, boxShadow: "0 1px 2px rgba(6,40,34,0.05), 0 12px 32px -14px rgba(6,40,34,0.18)" }}>
                 <p className="text-[24px] font-medium">{p.name}</p>
                 <p className="mt-1 text-[18px] leading-[1.4]" style={{ color: INK2 }}>{p.what}</p>
               </div>
             ))}
-            <div className="absolute bottom-[40px] left-[70px]"><Term>staging, ETL, data warehouse, data marts</Term></div>
+            <div className="absolute bottom-[70px] left-[70px]"><Term>staging, ETL, data warehouse, data marts</Term></div>
           </S>
 
           <S from={7} className="inset-0">
             <div className="absolute left-[110px] top-[88px] w-[560px]">
               <Kicker>The model</Kicker>
               <Head size={64}>Five facts, ten dimensions</Head>
-              <p className="rise mt-8 text-[23px] leading-[1.5]" style={{ color: INK2 }}><b className="font-semibold" style={{ color: INK }}>A fact</b> is something that happened: a viewing session, a payment, a server hour, an incident, a day of subscriptions.</p>
-              <p className="rise mt-5 text-[23px] leading-[1.5]" style={{ color: INK2 }}><b className="font-semibold" style={{ color: INK }}>A dimension</b> describes it: when, where, who, what, on which device.</p>
-              <p className="rise mt-5 text-[23px] leading-[1.5]" style={{ color: INK2 }}>The facts share their dimensions, so finance and audience finally talk about the same day and the same country.</p>
+              <p className="rv mt-8 text-[23px] leading-[1.5]" style={{ color: INK2 }}><b className="font-semibold" style={{ color: INK }}>A fact</b> is something that happened: a viewing session, a payment, a server hour, an incident, a day of subscriptions.</p>
+              <p className="rv mt-5 text-[23px] leading-[1.5]" style={{ color: INK2 }}><b className="font-semibold" style={{ color: INK }}>A dimension</b> describes it: when, where, who, what, on which device.</p>
+              <p className="rv mt-5 text-[23px] leading-[1.5]" style={{ color: INK2 }}>The facts share their dimensions, so finance and audience finally talk about the same day and the same country.</p>
               <div className="mt-8"><Term>constellation schema</Term></div>
             </div>
             {Object.entries(FACT_POS).map(([f, p]) => (
-              <div key={f} className="rise absolute -translate-x-1/2 text-center" style={{ left: p.x, top: p.y + p.r + 10 }}>
+              <div key={f} className="rv absolute -translate-x-1/2 text-center" style={{ left: p.x, top: p.y + p.r + 10 }}>
                 <p className="whitespace-nowrap text-[20px] font-semibold">{f.replace("_", " ")}</p>
                 <p className="text-[16px] tabular-nums" style={{ color: INK3 }}>{fmt(facts[`fact_${f}`] ?? 0)} rows</p>
               </div>
@@ -504,22 +518,22 @@ export function Deck({ data }: { data: DeckData }) {
               <Kicker>Speed</Kicker>
               <Head size={68}>We prepare the answers before anyone asks</Head>
             </div>
-            <p className="rise absolute left-[130px] top-[690px] w-[580px] text-[22px]" style={{ color: INK2 }}>Without preparation, a monthly chart reads <b className="font-semibold" style={{ color: INK }}><Num v={data.sessions} f="m" /></b> sessions.</p>
+            <p className="rv absolute left-[130px] top-[690px] w-[580px] text-[22px]" style={{ color: INK2 }}>Without preparation, a monthly chart reads <b className="font-semibold" style={{ color: INK }}><Num v={data.sessions} f="m" /></b> sessions.</p>
             <div className="absolute left-[980px] top-[620px] w-[520px] text-[22px]" style={{ color: INK2 }}>
-              <p className="rise">A materialized view reads <b className="font-semibold" style={{ color: INK }}><Num v={data.mvRows} /></b> rows, ready since the last load.</p>
-              <p className="rise mt-4 text-[54px] font-medium" style={{ fontFamily: SERIF, color: GREEN }}><Num v={Math.round(data.sessions / Math.max(1, data.mvRows))} />× less to read</p>
+              <p className="rv">A materialized view reads <b className="font-semibold" style={{ color: INK }}><Num v={data.mvRows} /></b> rows, ready since the last load.</p>
+              <p className="rv mt-4 text-[54px] font-semibold" style={{ color: GREEN_TEXT }}><Num v={Math.round(data.sessions / Math.max(1, data.mvRows))} />× less to read</p>
             </div>
-            <div className="absolute bottom-[40px] left-[110px]"><Term>materialized views, {data.marts} data marts</Term></div>
+            <div className="absolute bottom-[70px] left-[110px]"><Term>materialized views, {data.marts} data marts</Term></div>
           </S>
 
           <S from={9} className="inset-0">
             <div className="absolute left-[110px] top-[88px] w-[1300px]">
               <Kicker>Speed, again</Kicker>
               <Head size={68}>Every month has its own drawer</Head>
-              <p className="rise mt-4 text-[25px]" style={{ color: INK2 }}>A question about one day opens one drawer out of <Num v={data.partitions} />, not the whole cabinet.</p>
+              <p className="rv mt-4 text-[25px]" style={{ color: INK2 }}>A question about one day opens one drawer out of <Num v={data.partitions} />, not the whole cabinet.</p>
             </div>
-            <p className="life-drawer-label absolute text-[19px] font-medium opacity-0" style={{ left: litDrawer.x - 20, top: litDrawer.y + litDrawer.h + 10, color: GREEN }}>one month, opened</p>
-            <div className="absolute bottom-[40px] left-[110px]"><Term>range partitioning and BRIN indexes</Term></div>
+            <p className="life-drawer-label absolute text-[19px] font-medium opacity-0" style={{ left: litDrawer.x - 20, top: litDrawer.y + litDrawer.h + 10, color: GREEN_TEXT }}>one month, opened</p>
+            <div className="absolute bottom-[70px] left-[110px]"><Term>range partitioning and BRIN indexes</Term></div>
           </S>
 
           <S from={10} className="inset-0">
@@ -529,18 +543,18 @@ export function Deck({ data }: { data: DeckData }) {
             </div>
             <div className="absolute left-[110px] top-[300px] grid w-[1380px] grid-cols-3">
               {[
-                { t: "Hours watched", tag: "Additive", c: GREEN, body: "Add them any way you like: by day, by country, by film." },
+                { t: "Hours watched", tag: "Additive", c: GREEN_TEXT, body: "Add them any way you like: by day, by country, by film." },
                 { t: "Subscribers", tag: "Semi-additive", c: GOLD_TEXT, body: `Add across countries, never across days. ${fmt(data.subscribers)} on Monday plus ${fmt(data.subscribers + 4)} on Tuesday is not ${fmt(data.subscribers * 2 + 4)} people.` },
-                { t: "Completion rate", tag: "Non-additive", c: CORAL, body: "Never add a percentage. 64% plus 70% is not 134%: recompute it from the sessions." },
+                { t: "Completion rate", tag: "Non-additive", c: CORAL_TEXT, body: "Never add a percentage. 64% plus 70% is not 134%: recompute it from the sessions." },
               ].map((c, i) => (
-                <div key={c.t} className={`rise ${i ? "border-l pl-10" : ""} pr-10`} style={{ borderColor: HAIR }}>
+                <div key={c.t} className={`rv ${i ? "border-l pl-10" : ""} pr-10`} style={{ borderColor: HAIR }}>
                   <p className="border-t-[4px] pt-5 text-[19px] font-semibold" style={{ borderColor: c.c, color: c.c }}>{c.tag}</p>
-                  <p className="mt-3 text-[38px] font-medium leading-tight" style={{ fontFamily: SERIF }}>{c.t}</p>
+                  <p className="mt-3 text-[38px] font-semibold leading-tight">{c.t}</p>
                   <p className="mt-4 text-[22px] leading-[1.5]" style={{ color: INK2 }}>{c.body}</p>
                 </div>
               ))}
             </div>
-            <p className="rise absolute left-[110px] top-[720px] w-[1300px] text-[23px]" style={{ color: INK2 }}>The warehouse writes these rules down in a catalogue, so our AI assistant refuses a wrong sum instead of answering it.</p>
+            <p className="rv absolute left-[110px] top-[720px] w-[1300px] text-[23px]" style={{ color: INK2 }}>The warehouse writes these rules down in a catalogue, so our AI assistant refuses a wrong sum instead of answering it.</p>
           </S>
 
           {/* ───────────── Act IV · what the data said ───────────── */}
@@ -548,11 +562,11 @@ export function Deck({ data }: { data: DeckData }) {
             <div className="absolute left-[110px] top-[80px] w-[1000px]">
               <Kicker>Act IV · Finding 1</Kicker>
               <Head size={68}>Ramadan is Sahra&apos;s prime time</Head>
-              <p className="rise mt-3 text-[24px]" style={{ color: INK2 }}>Viewing per week over three years. Each gold dot is a week of Ramadan.</p>
+              <p className="rv mt-3 text-[24px]" style={{ color: INK2 }}>Viewing per week over three years. Each gold dot is a week of Ramadan.</p>
             </div>
             <div className="absolute right-[110px] top-[86px] text-right">
-              <p className="rise text-[96px] font-medium leading-none" style={{ fontFamily: SERIF, color: GOLD_TEXT }}>{ram?.figure}</p>
-              <p className="rise mt-2 text-[21px]" style={{ color: INK2 }}>sessions a day, vs a normal day</p>
+              <p className="rv text-[96px] font-semibold leading-none" style={{ color: GOLD_TEXT }}>{ram?.figure}</p>
+              <p className="rv mt-2 text-[21px]" style={{ color: INK2 }}>sessions a day, vs a normal day</p>
             </div>
           </S>
 
@@ -560,11 +574,11 @@ export function Deck({ data }: { data: DeckData }) {
             <div className="absolute left-[110px] top-[80px] w-[1380px]">
               <Kicker>Finding 2</Kicker>
               <Head size={68}>At sunset, Sahra goes quiet</Head>
-              <p className="rise mt-3 max-w-[1200px] text-[24px]" style={{ color: INK2 }}>
+              <p className="rv mt-3 max-w-[1200px] text-[24px]" style={{ color: INK2 }}>
                 In Ramadan, viewing almost stops at Iftar ({ram?.v.iftar} sessions from 18:00 to 20:00) and explodes after Taraweeh ({ram?.v.other} from 21:00 to midnight).
               </p>
             </div>
-            <div className="rise absolute left-[110px] top-[312px] flex gap-8 text-[19px]" style={{ color: INK2 }}>
+            <div className="rv absolute left-[110px] top-[312px] flex gap-8 text-[19px]" style={{ color: INK2 }}>
               <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full" style={{ background: GOLD }} />Ramadan</span>
               <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full" style={{ background: MIST }} />Rest of the year</span>
             </div>
@@ -574,13 +588,13 @@ export function Deck({ data }: { data: DeckData }) {
             <div className="absolute left-[110px] top-[80px] w-[880px]">
               <Kicker>Finding 3 · the first question</Kicker>
               <Head size={64}>They came for Ramadan. They leave with Eid</Head>
-              <p className="rise mt-3 text-[23px]" style={{ color: INK2 }}>Voluntary cancellations per day around Eid al-Fitr {data.eidYear}.</p>
+              <p className="rv mt-3 text-[23px]" style={{ color: INK2 }}>Voluntary cancellations per day around Eid al-Fitr {data.eidYear}.</p>
             </div>
             <div className="absolute right-[110px] top-[86px] w-[460px] text-right">
-              <p className="rise text-[96px] font-medium leading-none" style={{ fontFamily: SERIF, color: CORAL }}>{eid?.figure}</p>
-              <p className="rise mt-2 text-[21px]" style={{ color: INK2 }}>cancellations in Eid week, vs a normal week</p>
+              <p className="rv text-[96px] font-semibold leading-none" style={{ color: CORAL_TEXT }}>{eid?.figure}</p>
+              <p className="rv mt-2 text-[21px]" style={{ color: INK2 }}>cancellations in Eid week, vs a normal week</p>
             </div>
-            <p className="rise absolute right-[110px] top-[262px] w-[460px] border-l-[4px] pl-5 text-[21px] font-medium leading-[1.4]" style={{ borderColor: GREEN }}>
+            <p className="rv absolute right-[110px] top-[262px] w-[460px] border-l-[4px] pl-5 text-[21px] font-medium leading-[1.4]" style={{ borderColor: VIVID }}>
               Our advice: make the retention offer on the last night of Ramadan, not after Eid
             </p>
           </S>
@@ -589,17 +603,17 @@ export function Deck({ data }: { data: DeckData }) {
             <div className="absolute left-[110px] top-[110px] w-[620px]">
               <Kicker>Finding 4 · the second question</Kicker>
               <Head size={64}>The night {String(out?.v.server ?? "")} went dark</Head>
-              <p className="rise mt-4 text-[23px]" style={{ color: INK2 }}>A server in Cairo, during a season finale.</p>
-              <dl className="mt-10 grid grid-cols-2 gap-x-10 gap-y-8">
+              <p className="rv mt-4 text-[23px]" style={{ color: INK2 }}>A server in Cairo, during a season finale.</p>
+              <dl className="mt-8 grid grid-cols-2 gap-5">
                 {[
                   { v: out?.figure, l: "customers hit" },
                   { v: `$${out?.v.risk}`, l: "monthly revenue at risk" },
                   { v: `${out?.v.mttd} min`, l: "before anyone noticed" },
                   { v: `${out?.v.mttr} min`, l: "before it was fixed" },
                 ].map((x) => (
-                  <div key={x.l} className="rise border-t pt-4" style={{ borderColor: HAIR }}>
-                    <dt className="text-[50px] font-medium leading-none tabular-nums" style={{ fontFamily: SERIF, color: CORAL }}>{x.v}</dt>
-                    <dd className="mt-2 text-[20px]" style={{ color: INK2 }}>{x.l}</dd>
+                  <div key={x.l} className="rv card rounded-[28px] p-6">
+                    <dd className="text-[19px]" style={{ color: INK2 }}>{x.l}</dd>
+                    <dt className="mt-3 text-[48px] font-semibold leading-none tracking-[-0.02em] tabular-nums" style={{ color: CORAL_TEXT }}>{x.v}</dt>
                   </div>
                 ))}
               </dl>
@@ -611,15 +625,15 @@ export function Deck({ data }: { data: DeckData }) {
               <Kicker>Finding 5 · the third question, and two nobody asked</Kicker>
               <Head size={68}>Three quieter problems</Head>
             </div>
-            <div className="absolute left-[110px] top-[300px] grid w-[1380px] grid-cols-3">
+            <div className="absolute left-[110px] top-[290px] grid w-[1380px] grid-cols-3 gap-6">
               {[
                 { k: "Payments in Algeria", f: car?.figure, l: `of carrier payments failed at the peak (${car?.v.month})`, b: `Normally ${car?.v.base}. These customers never chose to leave.` },
                 { k: "Android TV app 5.2", f: tv?.figure, l: `to start a video, vs ${tv?.v.good} s on other TVs`, b: `Viewers finish ${tv?.v.c} of what they start, vs ${tv?.v.ok} elsewhere.` },
                 { k: "Zombie titles", f: zom?.figure, l: `of licences for ${zom?.v.n} titles`, b: `Watched for ${zom?.v.h} hours in total.` },
               ].map((c, i) => (
-                <div key={c.k} className={`rise ${i ? "border-l pl-10" : ""} pr-10`} style={{ borderColor: HAIR }}>
-                  <p className="text-[20px] font-semibold" style={{ color: GREEN }}>{c.k}</p>
-                  <p className="mt-5 text-[84px] font-medium leading-none tabular-nums" style={{ fontFamily: SERIF }}>{c.f}</p>
+                <div key={c.k} className="rv card rounded-[28px] p-8">
+                  <p className="text-[20px] font-semibold" style={{ color: GREEN_TEXT }}>{c.k}</p>
+                  <p className="mt-5 text-[80px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{c.f}</p>
                   <p className="mt-4 text-[22px] font-medium">{c.l}</p>
                   <p className="mt-4 text-[21px] leading-[1.5]" style={{ color: INK2 }}>{c.b}</p>
                 </div>
@@ -639,7 +653,7 @@ export function Deck({ data }: { data: DeckData }) {
                   { t: "Connect your AI", b: "Any AI assistant can read the warehouse, read-only, through MCP." },
                   { t: "A Telegram bot", b: "A morning briefing and alerts, before the first meeting." },
                 ].map((x) => (
-                  <div key={x.t} className="rise border-t pt-4" style={{ borderColor: HAIR }}>
+                  <div key={x.t} className="rv border-t pt-4" style={{ borderColor: HAIR }}>
                     <p className="text-[26px] font-semibold">{x.t}</p>
                     <p className="text-[20px]" style={{ color: INK2 }}>{x.b}</p>
                   </div>
@@ -649,11 +663,11 @@ export function Deck({ data }: { data: DeckData }) {
           </S>
 
           <S from={17} className="inset-0">
-            <div className="absolute left-[800px] top-[236px] w-[700px]">
-              <Kicker>Live</Kicker>
-              <h2 className="split font-medium" style={{ fontFamily: SERIF, fontSize: 108, lineHeight: 1, letterSpacing: "-0.03em" }}>Let&apos;s open it</h2>
-              <p className="rise mt-6 text-[25px]" style={{ color: INK2 }}>The same warehouse produced every number in this presentation.</p>
-              <a href="/" target="_blank" rel="noopener" className="rise pointer-events-auto mt-12 inline-flex items-center gap-3 rounded-[12px] px-8 py-5 text-[26px] font-medium transition-colors hover:bg-[#2d271f]" style={{ background: INK, color: PAPER }}>
+            <div className="absolute left-[800px] top-[236px] w-[700px] text-white">
+              <p className="rv mb-4 text-[20px]" style={{ color: SIDE_INK2 }}>Live</p>
+              <h2 className="split font-semibold" style={{ fontSize: 108, lineHeight: 1, letterSpacing: "-0.03em" }}>Let&apos;s open it</h2>
+              <p className="rv mt-6 text-[25px]" style={{ color: SIDE_INK2 }}>The same warehouse produced every number in this presentation.</p>
+              <a href="/" target="_blank" rel="noopener" className="rv pointer-events-auto mt-12 inline-flex items-center gap-3 rounded-full px-9 py-5 text-[26px] font-semibold transition-colors hover:bg-[#16a34a]" style={{ background: VIVID, color: INK }}>
                 sahra-seen-chart.vercel.app <ArrowUpRight size={28} strokeWidth={1.75} aria-hidden />
               </a>
             </div>
@@ -670,46 +684,46 @@ export function Deck({ data }: { data: DeckData }) {
                 { t: "Retry failed carrier payments in Algeria before counting them as churn", b: `${car?.figure} of them failed at the peak; these customers never chose to leave.` },
                 { t: "Patch Android TV 5.2, and renegotiate the zombie licences", b: `${tv?.figure} to start a video; ${zom?.figure} spent on ${zom?.v.n} titles almost nobody watches.` },
               ].map((x, i) => (
-                <li key={i} className="rise flex gap-8 border-t pt-6" style={{ borderColor: HAIR }}>
-                  <span className="w-[40px] text-[56px] font-medium leading-none" style={{ fontFamily: SERIF, color: GREEN }}>{i + 1}</span>
+                <li key={i} className="rv flex gap-8 border-t pt-6" style={{ borderColor: HAIR }}>
+                  <span className="glass-vivid grid h-[60px] w-[60px] shrink-0 place-items-center rounded-full text-[30px] font-semibold">{i + 1}</span>
                   <div><p className="text-[32px] font-semibold leading-tight">{x.t}</p><p className="mt-2 text-[21px]" style={{ color: INK2 }}>{x.b}</p></div>
                 </li>
               ))}
             </ol>
-            <p className="rise absolute bottom-[96px] left-[110px] text-[20px]" style={{ color: INK3 }}>Every recommendation links back to a query anyone can run again.</p>
+            <p className="rv absolute bottom-[96px] left-[110px] text-[20px]" style={{ color: INK3 }}>Every recommendation links back to a query anyone can run again.</p>
           </S>
 
           <S from={19} className="inset-0">
-            <div className="absolute inset-x-0 top-[500px] text-center">
-              <h2 className="split font-medium" style={{ fontFamily: SERIF, fontSize: 120, lineHeight: 1, letterSpacing: "-0.03em" }}>Thank you</h2>
-              <p className="rise mt-6 text-[30px]" style={{ color: INK2 }}>Questions are welcome</p>
-              <p className="rise mt-12 text-[20px] font-medium">{TEAM.map((t) => t.name).join("  ·  ")}</p>
-              <p className="rise mt-3 font-mono text-[18px]" style={{ color: GREEN }}>sahra-seen-chart.vercel.app</p>
+            <div className="absolute inset-x-0 top-[500px] text-center text-white">
+              <h2 className="split font-semibold" style={{ fontSize: 120, lineHeight: 1, letterSpacing: "-0.03em" }}>Thank you</h2>
+              <p className="rv mt-6 text-[30px]" style={{ color: SIDE_INK2 }}>Questions are welcome</p>
+              <p className="rv mt-12 text-[20px] font-medium">{TEAM.map((t) => t.name).join("  ·  ")}</p>
+              <p className="rv mt-3 font-mono text-[18px]" style={{ color: VIVID }}>sahra-seen-chart.vercel.app</p>
             </div>
           </S>
 
           {/* ───────────── the footer: act, position, navigator ───────────── */}
-          <div className="absolute inset-x-[110px] bottom-[14px] flex h-[32px] items-center justify-between text-[16px]" style={{ color: INK3 }}>
+          <div className="absolute inset-x-[48px] bottom-[6px] flex h-[32px] items-center justify-between text-[16px]" style={{ color: SIDE_INK2 }}>
             <span>{act.n} · {act.title}</span>
             <span className="flex items-center gap-4">
               <span className="tabular-nums">{step + 1} / {STEPS.length}</span>
-              <button type="button" onClick={() => setNav((x) => !x)} className="grid h-8 w-8 place-items-center rounded-[8px] transition-colors hover:bg-[#ebe4d8]" aria-label="All slides (S)" title="All slides (S)">
+              <button type="button" onClick={() => setNav((x) => !x)} className="grid h-8 w-8 place-items-center rounded-full text-white transition-colors hover:bg-white/15" aria-label="All slides (S)" title="All slides (S)">
                 <LayoutGrid size={18} strokeWidth={1.75} />
               </button>
             </span>
           </div>
-          <div className="absolute inset-x-0 bottom-0 h-[4px]" style={{ background: "rgba(26,22,17,0.08)" }}>
-            <div className="h-full transition-[width] duration-500" style={{ width: `${(step / LAST) * 100}%`, background: GREEN }} />
+          <div className="absolute inset-x-0 bottom-0 h-[4px]" style={{ background: "rgba(255,255,255,0.12)" }}>
+            <div className="h-full transition-[width] duration-500" style={{ width: `${(step / LAST) * 100}%`, background: VIVID }} />
           </div>
         </div>
       </div>
 
       {/* the slide navigator, like PowerPoint's slide pane: S, or the button in the footer */}
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-[340px] flex-col border-r transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${nav ? "translate-x-0" : "-translate-x-full"}`}
-        style={{ background: CARD, borderColor: HAIR, boxShadow: nav ? "0 8px 24px rgba(26,22,17,0.08)" : "none" }} aria-hidden={!nav}>
+        style={{ background: "rgba(255,255,255,0.86)", backdropFilter: "blur(24px) saturate(180%)", borderColor: "rgba(255,255,255,0.7)", boxShadow: nav ? "0 18px 40px -12px rgba(6,40,34,0.35)" : "none" }} aria-hidden={!nav}>
         <div className="flex h-14 items-center justify-between border-b px-5" style={{ borderColor: HAIR }}>
           <p className="text-[15px] font-semibold">Slides</p>
-          <button type="button" onClick={() => setNav(false)} className="grid h-8 w-8 place-items-center rounded-[8px] hover:bg-[#ebe4d8]" aria-label="Close"><X size={18} strokeWidth={1.75} /></button>
+          <button type="button" onClick={() => setNav(false)} className="grid h-8 w-8 place-items-center rounded-[8px] hover:bg-[#e7f1ec]" aria-label="Close"><X size={18} strokeWidth={1.75} /></button>
         </div>
         <nav className="flex-1 overflow-y-auto px-3 py-3">
           {ACTS.map((a, ai) => (
@@ -717,8 +731,8 @@ export function Deck({ data }: { data: DeckData }) {
               <p className="mb-2 px-3 text-[13px]" style={{ color: INK3 }}>{a.n} · {a.title}</p>
               {STEPS.map((s, i) => s.act !== ai ? null : (
                 <button key={s.id} type="button" onClick={() => { goRef.current(i); setNav(false); }}
-                  className="flex h-9 w-full items-center gap-3 rounded-[8px] px-3 text-left text-[14px] transition-colors hover:bg-[#f1ece2]"
-                  style={i === step ? { background: RAISED, boxShadow: `inset 3px 0 0 ${GREEN}` } : undefined}>
+                  className="flex h-9 w-full items-center gap-3 rounded-full px-3 text-left text-[14px] transition-colors hover:bg-[#e7f1ec]"
+                  style={i === step ? { background: SOFT, color: GREEN_TEXT, fontWeight: 600 } : undefined}>
                   <span className="w-6 font-mono text-[12px] tabular-nums" style={{ color: INK3 }}>{i + 1}</span>
                   <span className="truncate">{s.title}</span>
                 </button>
@@ -731,13 +745,13 @@ export function Deck({ data }: { data: DeckData }) {
 
       {/* speaker notes in Arabic, on N: the speaker's name lives here, not on the slide */}
       {notes && (
-        <aside dir="rtl" lang="ar" className="fixed bottom-6 right-6 z-50 max-h-[70vh] w-[560px] overflow-y-auto rounded-[16px] border p-6"
-          style={{ background: CARD, borderColor: HAIR, boxShadow: "0 8px 24px rgba(26,22,17,0.10)", fontFamily: "var(--font-arabic), system-ui, sans-serif", color: INK }}>
+        <aside dir="rtl" lang="ar" className="fixed bottom-6 right-6 z-50 max-h-[70vh] w-[560px] overflow-y-auto rounded-[24px] border p-6"
+          style={{ background: "rgba(255,255,255,0.9)", backdropFilter: "blur(24px) saturate(180%)", borderColor: "rgba(255,255,255,0.7)", boxShadow: "0 18px 40px -12px rgba(6,40,34,0.35)", fontFamily: "var(--font-arabic), system-ui, sans-serif", color: INK }}>
           <div className="mb-4 flex items-baseline justify-between gap-4 border-b pb-3" style={{ borderColor: HAIR }}>
             <p className="text-[19px] font-semibold">{TEAM[act.speaker].ar}</p>
             <p className="text-[14px]" style={{ color: INK3 }}>{ACTS[cur.act].ar} · نحو {cur.secs >= 60 ? `${Math.round(cur.secs / 6) / 10} د` : `${Math.round(cur.secs / 5) * 5} ث`} · N للإخفاء</p>
           </div>
-          {cur.cue && <p className="mb-4 rounded-[10px] px-4 py-3 text-[15px] leading-[1.7]" style={{ background: RAISED, color: GOLD_TEXT }}>{cur.cue}</p>}
+          {cur.cue && <p className="mb-4 rounded-[14px] px-4 py-3 text-[15px] leading-[1.7]" style={{ background: SOFT, color: GREEN_TEXT }}>{cur.cue}</p>}
           <div className="space-y-3 text-[18px] leading-[1.9]">{cur.script.map((n) => <p key={n}>{n}</p>)}</div>
         </aside>
       )}
@@ -778,7 +792,7 @@ function makeLife(root: HTMLElement): Record<number, () => gsap.core.Timeline> {
         const one = gsap.timeline({ repeat: -1, delay: i * 0.33, repeatDelay: 0.4 })
           .fromTo(c, { attr: { cx: 560, cy: y }, opacity: 0 }, { attr: { cx: 800 }, opacity: 1, duration: 1, ease: "power1.in" })
           .to(c, bad
-            ? { attr: { cx: +c.dataset.bx!, cy: 800 }, duration: 0.7, ease: "power2.in" }
+            ? { attr: { cx: +c.dataset.bx!, cy: 750 }, duration: 0.7, ease: "power2.in" }
             : { attr: { cx: +c.dataset.tx!, cy: +c.dataset.ty! }, duration: 0.9, ease: "power2.out" })
           .to(c, { opacity: 0, duration: 0.25 });
         tl.add(one, 0);
@@ -828,14 +842,14 @@ function Mono({ children }: { children: React.ReactNode }) {
   return <b className="rounded-[4px] px-1.5 font-mono text-[0.92em] font-normal" style={{ background: RAISED, color: INK }}>{children}</b>;
 }
 function Keycap({ children }: { children: React.ReactNode }) {
-  return <span className="inline-grid h-8 min-w-8 place-items-center rounded-[6px] border px-2 font-mono text-[16px]" style={{ borderColor: "rgba(26,22,17,0.25)", color: INK, boxShadow: "0 1px 0 rgba(26,22,17,0.2)" }}>{children}</span>;
+  return <span className="liquid inline-grid h-8 min-w-8 place-items-center rounded-[8px] px-2 font-mono text-[16px] text-white">{children}</span>;
 }
 
 function MapShapes({ data, dim = false }: { data: DeckData; dim?: boolean }) {
   return (
     <g transform={`translate(${MAP.x} ${MAP.y}) scale(${MAP.s})`}>
       {data.shapes.map((s, i) => (
-        <path key={i} d={s.d} fill={s.code ? (dim ? "#e9e2d5" : "#e1e9e0") : "#ece6db"} stroke="#c4b8a4" strokeWidth={0.8 / MAP.s} />
+        <path key={i} d={s.d} fill={s.code ? (dim ? "#e2ece7" : "#d6f6e2") : "#e6efeb"} stroke="#b3c7bf" strokeWidth={0.8 / MAP.s} />
       ))}
     </g>
   );

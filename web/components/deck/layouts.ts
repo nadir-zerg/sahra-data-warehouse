@@ -1,7 +1,7 @@
 import type { DeckData } from "./Deck";
 import { STEPS } from "./steps";
 import {
-  CAPITALS, CORAL, DRAWER, FACT_POS, GOLD, GREEN, H, HOUR_X, INK, LOGO_D, MIST, PIPE_X, project, SOURCES, W, WEEK_X,
+  CAPITALS, CORAL, DRAWER, FACT_POS, GOLD, GREEN, H, HOUR_X, INK, LOGO_D, MIST, MOON, PIPE_X, project, SOURCES, W, WEEK_X,
 } from "./geometry";
 
 /** One particle on one scene: position, radius, colour, opacity. */
@@ -57,10 +57,10 @@ export function buildLayouts(d: DeckData): P[][] {
   const cres = sunflower(1100, 1330, 330, 175).filter((p) => Math.hypot(p.x - 1392, p.y - 282) > 150);
   const title: P[] = Array.from({ length: N }, (_, i) => {
     const p = cres[Math.floor((i * cres.length) / N)];
-    return { x: p.x, y: p.y, r: 3.4, c: i % 7 === 0 ? GOLD : INK, o: 0.9 };
+    return { x: p.x, y: p.y, r: 3.4, c: i % 6 === 0 ? "#ffffff" : MOON, o: i % 6 === 0 ? 0.7 : 1 };
   });
   // text scenes: the dots rest as a dotted rule along the bottom of the page
-  const rule: P[] = Array.from({ length: N }, (_, i) => ({ x: 110 + (i / (N - 1)) * 1380, y: 838, r: 2.2, c: MIST, o: 0.55 }));
+  const rule: P[] = Array.from({ length: N }, (_, i) => ({ x: 110 + (i / (N - 1)) * 1380, y: 812, r: 2.2, c: MIST, o: 0.7 }));
   const stars = title;
   const caps = CAPITALS.map((c) => ({ code: c.code, ...project(c.lon, c.lat) }));
 
@@ -73,7 +73,7 @@ export function buildLayouts(d: DeckData): P[][] {
   // six messy piles, one per source, each in its own colour
   L.sources = stars.map((_, i) => {
     const s = SOURCES[i % 6];
-    return { x: s.x + 40 + r() * 340, y: s.y + 120 + r() * 95, r: 2.5 + r() * 2.5, c: bad(i) ? CORAL : INK, o: bad(i) ? 1 : 0.55 };
+    return { x: s.x + 40 + r() * 340, y: s.y + 112 + r() * 80, r: 2.5 + r() * 2.5, c: bad(i) ? CORAL : INK, o: bad(i) ? 1 : 0.55 };
   });
 
   // the unsorted heap
@@ -82,7 +82,7 @@ export function buildLayouts(d: DeckData): P[][] {
   // the filter: clean rows line up on the right, dirty ones fall into the bin
   let g = 0, b = 0;
   L.filter = stars.map((_, i) => {
-    if (bad(i)) { const k = b++; return { x: 694 + (k % 12) * 19, y: 772 + Math.floor(k / 12) * 22, r: 4.5, c: CORAL, o: 1 }; }
+    if (bad(i)) { const k = b++; return { x: 694 + (k % 12) * 19, y: 722 + Math.floor(k / 12) * 22, r: 4.5, c: CORAL, o: 1 }; }
     const k = g++; return { x: 900 + (k % 18) * 26, y: 300 + Math.floor(k / 18) * 30, r: 4.5, c: GREEN, o: 1 };
   });
 
@@ -129,7 +129,7 @@ export function buildLayouts(d: DeckData): P[][] {
     if (!wk.length) return hidden();
     const k = Math.min(wk.length - 1, Math.round((i / (N - 1)) * (wk.length - 1)));
     const w = wk[k];
-    return { x: WEEK_X(k / Math.max(1, wk.length - 1)), y: wy(w.s), r: w.r ? 6 : 3.6, c: w.r ? GOLD : INK, o: w.r ? 1 : 0.55 };
+    return { x: WEEK_X(k / Math.max(1, wk.length - 1)), y: wy(w.s), r: w.r ? 6 : 3.6, c: w.r ? GOLD : GREEN, o: w.r ? 1 : 0.7 };
   });
 
   // sessions per hour: Ramadan in gold, the rest of the year in mist
@@ -158,10 +158,10 @@ export function buildLayouts(d: DeckData): P[][] {
   // the hand-over: the rows become Sahra's symbol
   const big = logoPoints(N, 400, 470, 560);
   L.handover = big.map((p) => ({ x: p.x, y: p.y, r: 4.6, c: GOLD, o: 1 }));
-  L.live = big.map((p) => ({ x: p.x, y: p.y, r: 4.6, c: GOLD, o: 0.95 }));
+  L.live = big.map((p) => ({ x: p.x, y: p.y, r: 4.6, c: MOON, o: 1 }));
   L.monday = rule;
   const small = logoPoints(N, 800, 300, 330);
-  L.thanks = small.map((p) => ({ x: p.x, y: p.y, r: 3, c: GOLD, o: 1 }));
+  L.thanks = small.map((p) => ({ x: p.x, y: p.y, r: 3, c: MOON, o: 1 }));
 
   return STEPS.map((s) => L[s.id] ?? stars);
 }

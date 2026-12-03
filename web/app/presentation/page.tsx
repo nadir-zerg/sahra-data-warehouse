@@ -4,11 +4,6 @@ import { getAsOf, getDaily, getStories } from "@/lib/queries";
 import { getClock, getEidWave } from "@/lib/audience";
 import { getWarehouse } from "@/lib/warehouse";
 import { arabWorldShapes, MAP_H, MAP_W } from "@/lib/geo";
-import { Instrument_Sans, Newsreader } from "next/font/google";
-
-// a newspaper serif for the headlines, a warm sans for the rest: both keep sturdy strokes on a projector
-const serif = Newsreader({ variable: "--font-deck-serif", subsets: ["latin"], weight: ["400", "500"], style: ["normal"] });
-const sans = Instrument_Sans({ variable: "--font-deck-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata = { title: "The Sahra case · Presentation" };
 
@@ -72,7 +67,7 @@ async function PresentationPage() {
     mapW: MAP_W,
     mapH: MAP_H,
   };
-  return <div className={`${serif.variable} ${sans.variable}`}><Deck data={data} /></div>;
+  return <Deck data={data} />;
 }
 
 export default withWarehouse(PresentationPage);
