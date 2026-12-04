@@ -5,6 +5,9 @@ Build the Sahra data warehouse end to end on PostgreSQL.
     python load.py                 # everything: schemas -> staging COPY -> ETL -> indexes -> marts
     python load.py --from etl      # re-run from a step: schema | copy | etl | physical | marts
 
+After the first build, new days arrive with the incremental load (sql/08_incremental.sql):
+    CALL etl.run_incremental_load();   -- every missing day up to yesterday; pg_cron runs it at 05:00 UTC
+
 Connection settings come from ../.env (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE) and are passed to
 psql through the environment. The password is never printed.
 """
@@ -115,6 +118,7 @@ def main():
         run(env, ["-q", "-f", os.path.join(SQL, "05_marts.sql")])
         run(env, ["-q", "-f", os.path.join(SQL, "06_source_profile.sql")])
         run(env, ["-q", "-f", os.path.join(SQL, "07_course.sql")])
+        run(env, ["-q", "-f", os.path.join(SQL, "08_incremental.sql")])   # daily load procedures (+ pg_cron if present)
         run(env, ["-q", "-c", "ANALYZE"])
         print(f"done in {time.time() - t:.1f}s")
 

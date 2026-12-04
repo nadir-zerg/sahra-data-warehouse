@@ -82,7 +82,7 @@
 | **Detailed / lightly summarized / highly summarized** | تفصيلي = `dw.fact_*`؛ ملخّص خفيف = `mv_server_daily` و`mv_daily_kpi` (يومي)؛ ملخّص عالٍ = `mv_country_month` و`mv_geo_rollup` |
 | **التحويلات:** decode fields، convert units/dates، split، merge | توحيد رموز البلدان، تحويل العملات بسعر يومي، تحويل `12,5` إلى `12.5`، `initcap(trim(city))` |
 | **Entity resolution + سياسات التعارض** (Trust your friends / Keep up to date / Cry with the wolves) | إزالة تكرار الجلسات بـ `row_number() OVER (PARTITION BY session_id ORDER BY loaded_at)`: نحتفظ بالنسخة الأولى المحمّلة. جدول `etl.country_alias` يربط كل كتابة بالكيان نفسه |
-| **Full مقابل incremental extraction** و**3 أنماط تحميل** (initial، incremental، full refresh) | عندنا **initial load + full refresh** (`CALL etl.run_full_load()`). ⚠️ **التحميل التزايدي غير منفّذ**، انظر الاقتراحات |
+| **Full مقابل incremental extraction** و**3 أنماط تحميل** (initial، incremental، full refresh) | الثلاثة: **initial load + full refresh** (`CALL etl.run_full_load()`) و**تحميل تزايدي يومي** (`CALL etl.run_incremental_load()` في `08_incremental.sql`): استخراج اليوم الجديد فقط (batch_id = run_id)، نفس قواعد التنظيف والرفض، حذف اليوم قبل إعادة تحميله (idempotent)، ثم `REFRESH MATERIALIZED VIEW CONCURRENTLY`. يشغّله **pg_cron** داخل قاعدة البيانات كل يوم 05:00 UTC |
 | **التحميل الأولي: عطّل الفهارس والمفاتيح الأجنبية ثم أعد بناءها** | هذا ما نفعله: `04_physical.sql` يُنفَّذ **بعد** التحميل الكبير (`etl.drop_physical()` ثم البيانات، ثم المفاتيح والفهارس) |
 | **قائمة التحقق:** وقت هادئ، جودة، **الأبعاد قبل الحقائق** | Gantt في Under the hood يُظهر الترتيب: الأبعاد أولاً، ثم الحقائق، ثم الفهارس والـ MViews؛ الجودة: `etl.rejects` (11,130 صفاً مع السبب) |
 | **Information delivery:** Reporting، OLAP، Data mining | Reporting = الصفحات؛ OLAP = الخريطة والفلاتر والـ chatbot؛ Data mining = «ما تقوله البيانات» (اكتشاف الأعمال الميتة، إصدار Android TV البطيء) |
@@ -166,7 +166,7 @@
 | 1 | سؤال X-Ray: **مجموع سنوي من MV شهري (roll-up) مقابل الحقائق**، وهو تجربة PW3 | PW3، الفصل 3 | صغير |
 | 2 | سؤال X-Ray: **view عادي مقابل MView**، وهو سؤال TP1 الرابع | TP1 | صغير |
 | 3 | جدول metadata للهرميات `dw.dim_hierarchy` (المستوى والأب) يقابل `CREATE DIMENSION`، ويُعرض في Under the hood | PW3، الفصل 3 | صغير |
-| 4 | **تحميل تزايدي** لليوم الجديد فقط (`etl.run_incremental_load(date)`) | الفصل 2 | متوسط |
+| 4 | ~~**تحميل تزايدي** لليوم الجديد فقط (`etl.run_incremental_load(date)`)~~ ✅ منفّذ (`08_incremental.sql` + pg_cron) | الفصل 2 | متوسط |
 | 5 | **Junk dimension** لأعلام الدفع (status × is_renewal × attempt) | الفصل 3، Ex 3.2 | متوسط (يغيّر fact_payment) |
 | 6 | المفاتيح الأجنبية بـ `NOT VALID` بعد التحميل (مقابل RELY NOVALIDATE) | الفصل 3، Ex 4.1 | صغير |
 | 7 | List partitioning (مثال) | الفصل 3، Ex 4.4 | متوسط، أولوية منخفضة |

@@ -3,7 +3,7 @@
 Sahra is a **fictional** Arab streaming platform (films and series) operating in the 22 Arab League countries.
 All people, titles, prices and events in this dataset are simulated. Volumes are a scaled sample of a mid-size platform.
 
-Window: **2024-01-01 → 2026-12-01** (three Ramadans), with 2023 present only for subscriptions that started before the window.
+Window: **2024-01-01 → 2026-12-01** (three Ramadans) from the full load, with 2023 present only for subscriptions that started before the window. Since then a **daily incremental load** (`sql/08_incremental.sql`, run by pg_cron at 05:00 UTC) adds each new day: Sahra's source systems are simulated by replaying a reference day (four weeks earlier, or the same day of last Ramadan/Eid) scaled to the current subscriber base, with the same kinds of dirty rows, then loaded through the same cleaning and reject rules.
 
 ## 1. Architecture
 

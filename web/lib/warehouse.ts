@@ -164,13 +164,13 @@ export const SQL = {
            CASE WHEN status = 'RUNNING' AND finished_at IS NULL AND run_id < (SELECT max(run_id) FROM etl.load_run) THEN 'ABANDONED' ELSE status END status
     FROM etl.load_run ORDER BY run_id`,
   steps: `
-    WITH r AS (SELECT max(run_id) id FROM etl.load_run WHERE status = 'SUCCESS'),
+    WITH r AS (SELECT max(run_id) id FROM etl.load_run WHERE status = 'SUCCESS' AND run_type = 'FULL'),
     s AS (SELECT min(started_at) t0 FROM etl.load_log, r WHERE run_id = r.id)
     SELECT step, rows_read "read", rows_loaded loaded, COALESCE(rows_rejected, 0) rejected,
            (extract(epoch FROM started_at - s.t0) * 1000)::int "startMs", duration_ms ms
     FROM etl.load_log, r, s WHERE run_id = r.id ORDER BY started_at`,
   rejects: `
-    WITH r AS (SELECT max(run_id) id FROM etl.rejects)
+    WITH r AS (SELECT max(e.run_id) id FROM etl.rejects e JOIN etl.load_run l USING (run_id) WHERE l.run_type = 'FULL')
     SELECT reason, source_table source, count(*)::int n,
            (array_agg(raw_row ORDER BY reject_id))[1] sample
     FROM etl.rejects, r WHERE run_id = r.id GROUP BY 1, 2 ORDER BY 3 DESC`,
