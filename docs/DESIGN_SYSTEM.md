@@ -1,152 +1,216 @@
-# Seen Chart (س) · Design System v2 — "Clean"
+# Seen Chart (س) · Design System v3 — "Liquid Oasis"
 
-Status: **applied** to every page (Overview, Map, Audience, Operations, Finance, Under the hood, Ask). It replaces the dark "Midnight" theme with a light, clean look
-(reference: a light dashboard with a deep-teal sidebar, white rounded cards and a mustard accent).
-Every colour below was checked: chart colours with the dataviz validator (light mode, white surface,
-all checks pass), text colours with WCAG contrast.
+Status: **applied** to every page:
+- Overview, Arab World Map, Audience & Content, Operations, Finance;
+- Ask Sahra, Connect your AI, What-If & Chaos;
+- Under the hood, The biggest table, and the presentation.
 
-## 1. Principles
+**Source of truth: the code.**
+- `web/app/globals.css` holds the tokens and the glass materials.
+- `web/components/layout/Page.tsx` holds the tiles, pills and chips.
 
-1. **Calm surface, loud data.** Grey-green background, white cards, one accent (mustard). Colour is spent on the data.
-2. **One idea per card.** Every card has a title, one sentence saying what to read, then the chart.
-3. **Numbers come with context.** A KPI always shows the comparison (vs last year / last 30 days) and its additivity note.
-4. **Fast first.** Pages read pre-aggregated marts and are cached; nothing waits on the fact tables in the browser.
-5. **Bilingual-ready.** English UI, Arabic questions and data shown with `dir="auto"`.
+The browsable version, with live previews of every component, is the design system page on Claude:
+<https://claude.ai/artifact/EG9rAZn6TPUrgwGGVdkrcY> (private to the owner).
 
-## 2. Colour tokens
+v3 replaces v2 "Clean" (mustard on grey-green), which itself replaced v1 "Midnight" (dark). The v2 tables are no longer valid.
 
-### Surfaces and text
+## 1. The idea
 
-| Token | Hex | Use | Contrast |
-|---|---|---|---|
-| `--bg` | `#E6EDEB` | page background (grey-green) | — |
-| `--card` | `#FFFFFF` | cards, chart surface | — |
-| `--card-2` | `#F3F6F5` | hover, inputs, table stripes | — |
-| `--line` | `#DCE4E2` | card borders, dividers | — |
-| `--grid` | `#E9EEED` | chart gridlines | — |
-| `--axis` | `#B9C6C3` | chart axis line | — |
-| `--ink` | `#1F3632` | titles, numbers | 12.9 : 1 on card |
-| `--ink-2` | `#4F6762` | body text, labels | 6.1 : 1 on card, 5.1 on bg |
-| `--ink-3` | `#6B7F7B` | captions, axis ticks | ≥ 4.5 : 1 on card |
+**A deep emerald frame, lit by soft colour, with a light panel and frosted glass on top.**
 
-### Sidebar (brand block)
+- **The frame** is the night sky over an oasis: `--frame` lit in three corners by green, gold and coral light. The sidebar sits directly on it.
+- **The panel** (`--panel`, 32 px radius) is where reading happens.
+- **The cards** are glass, in the spirit of Apple's Liquid Glass.
 
-| Token | Hex | Use | Contrast |
-|---|---|---|---|
-| `--side` | `#3D5C56` | sidebar and dark KPI cards | — |
-| `--side-2` | `#47675F` | sidebar hover | — |
-| `--side-ink` | `#FFFFFF` | active item, name | 7.3 : 1 |
-| `--side-ink-2` | `#C9D6D3` | sidebar items | 4.9 : 1 |
-| active item | `--bg` pill that "cuts" into the content, like the reference | | |
+Calm chrome, rich data: colour is spent on charts, the map and one hero tile per page, not on surfaces.
 
-### Accent
+## 2. Principles
+
+1. **One idea per card.** A title, one sentence saying what to read, then the chart.
+2. **Numbers come with context.** Every figure shows:
+   - its comparison, with a DeltaChip and "vs …";
+   - its additivity note, for example "semi-additive: never sum over days".
+3. **Show the SQL.** Every tile and card has a Show SQL button in its bottom-right corner (`SqlButton`), so every number can be traced to the warehouse.
+4. **Bilingual by default.**
+   - English, Arabic and French interface (`components/i18n`).
+   - Every user or data string takes `dir="auto"`.
+5. **Fast first.** Pages read pre-aggregated marts and are cached (`"use cache"`, tag `marts`). Charts don't animate on load.
+
+## 3. Colour tokens
+
+Text colours were checked with WCAG contrast. Chart colours were checked with the dataviz validator (light mode, white surface): every check passes.
+
+### Frame and surfaces
 
 | Token | Hex | Use |
 |---|---|---|
-| `--accent` | `#D9A62A` | mustard: the hero KPI card, primary button, active icon. Text on it = `--ink` (5.8 : 1) |
-| `--accent-soft` | `#F6EBCB` | highlight bands (Ramadan), selected chips |
+| `--frame` | `#0A3B34` | outer emerald frame; the sidebar sits on it |
+| `--frame-2` | `#0F4A41` | lighter end of the frame gradient (160°) |
+| `--panel` | `#EEF6F2` | the big rounded content panel |
+| `--bg` | `#E7F1EC` | insets inside the panel: segmented controls, selects |
+| `--surface` | `#FFFFFF` | opaque surfaces: tooltips, dialogs, inputs, tables |
+| `--surface-2` | `#F1F7F4` | hover rows, the user's chat bubble, SQL blocks |
+| `--line` | `#D8E6DF` | hairline borders and dividers |
+| `--grid` | `#E4EEE9` | chart gridlines |
+| `--axis` | `#B3C7BF` | chart axis lines |
 
-Mustard on the sidebar is 3.3 : 1: use it there for icons and large text only.
+### Text
 
-### Chart series (categorical, fixed order — never cycled)
+| Token | Hex | Use | Contrast |
+|---|---|---|---|
+| `--ink` | `#0B2B26` | titles, numbers | passes everywhere |
+| `--ink-2` | `#44605A` | body text, labels, leads | passes on panel and glass |
+| `--ink-3` | `#627A74` | captions, axis ticks, meta | 4.6 : 1 on white glass, **about 4.2 : 1 on the bare panel**: keep it on cards |
 
-Validated with `validate_palette.js --mode light --surface #ffffff`: lightness band, chroma floor, CVD separation
-(worst ΔE 12.3), normal-vision floor (worst ΔE 20.0) and 3 : 1 contrast **all pass**.
+### Dark chrome
+
+| Token | Hex | Use |
+|---|---|---|
+| `--side` | `#0B3B34` | dark tiles and pills, tooltips, the dark action button |
+| `--side-2` | `#155247` | hover of `--side` |
+| `--side-ink` | `#FFFFFF` | primary text on frame and side |
+| `--side-ink-2` | `#B9D4CC` | secondary text on frame and side |
+
+### Accent and highlights
+
+| Token | Hex | Use |
+|---|---|---|
+| `--accent` | `#22C55E` | vivid green fill: submit button, bars, rings. Text on it is `--ink`, never white |
+| `--accent-2` | `#16A34A` | pressed or darker accent fill |
+| `--accent-soft` | `#D6F6E2` | icon discs, good delta chips, notices, selection |
+| `--amber` | `#0B7A43` | accent as **text** or links on light glass (5.6 : 1). Named amber for history; it is a deep green |
+| `--hot` | `#FF6B3D` | coral: bad deltas on dark tiles, the map, frame light. Not for text on light surfaces |
+| `--gold` | `#F5B82E` | the Ramadan moon and the warm frame light. Decorative only |
+
+### Chart series (categorical, fixed order, never cycled)
 
 | Slot | Hex | Name |
 |---|---|---|
-| series-1 | `#BF8A0F` | mustard (charts) |
-| series-2 | `#0F9384` | teal |
-| series-3 | `#7B62D8` | violet |
-| series-4 | `#D9467A` | rose |
-| series-5 | `#2F7BD6` | blue |
+| `--series-1` | `#0E9F6E` | emerald |
+| `--series-2` | `#6D5BF5` | violet |
+| `--series-3` | `#EF5B34` | coral |
+| `--series-4` | `#0C8FCB` | blue |
+| `--series-5` | `#C88600` | ochre |
 
-The deep teal `#3D5C56` is a UI colour, not a series colour (it reads as grey next to the others).
+A sixth series folds into "Other". Gridlines use `--grid`, axes `--axis`, and tick labels `--ink-3` at 11 px (see the Recharts rules in `globals.css`).
 
-### Sequential (maps, heatmaps)
+### Status (reserved: never a series colour, always with an arrow, an icon or a word)
 
-One hue, light → dark: `#FBF3DC → #F1D88E → #D9A62A → #A9790C → #6E4E06` (mustard), or
-`#DDF2EF → #8FD3C9 → #0F9384 → #0A6359 → #053A34` (teal) for a second measure.
-
-### Status (reserved — never a series colour, always with an icon and a word)
-
-| Token | Hex | Contrast on card |
+| Token | Hex | Use |
 |---|---|---|
-| `--good` | `#1D7F3A` | 5.1 : 1 |
-| `--warning` | `#B7791F` | icon + label |
-| `--critical` | `#C23A3A` | 5.3 : 1 |
+| `--good` / `--good-ink` | `#15803D` | good deltas (text on `--accent-soft`) |
+| `--warning` | `#B7791F` | warnings |
+| `--serious` | `#D9541E` | serious incidents |
+| `--critical` | `#D63B3B` | critical fills |
+| `--critical-ink` | `#C62F2F` | critical text, bad deltas on light surfaces |
+| (literal) | `#FFE4DA` | background of bad delta chips and error codes |
 
-## 3. Typography
+## 4. Glass materials (`globals.css`)
 
-- **Outfit** for UI and numbers (`tabular-nums` on every figure), **JetBrains Mono** for SQL and codes.
-- Arabic text falls back to the system Arabic font (Segoe UI / Noto Naskh); always `dir="auto"`.
+| Class | What | Spec |
+|---|---|---|
+| `.panel` | the content panel | `--panel`; soft blurred lights inside (`.panel-light`) |
+| `.card` | the default glass card | `rgba(255,255,255,.62)`, `blur(24px) saturate(180%)`, white 75 % border, 24 px radius, `--glass-edge` + `--shadow`, a sheen across the top-left (`::before`) |
+| `.glass-dark` | dark pills and tiles | `--side` gradient 94–96 %, `blur(20px)`, white 12 % border |
+| `.glass-vivid` | the hero tile and the call to action, **one per page** | green gradient `#23C862 → #0F9F6E → #0B7A5A` with a white highlight |
+| `.liquid` | chrome on the frame: active nav pill, mobile tab bar | white 14 %, `blur(14px) saturate(190%)`; `.liquid-bend` also bends the backdrop with the `#liquid` SVG filter (Chromium only) |
+| `.glass-chip` | small chips on vivid or dark glass | white 22 %, `blur(10px)` |
+| `.glass-menu` | dropdown menus | white 78 %, `blur(24px)` |
+
+**Shadows:**
+- `--shadow`: `0 1px 2px rgba(6,40,34,.05), 0 12px 32px -14px rgba(6,40,34,.22)`.
+- `--glass-edge`: the specular top line and faint rim.
+
+There is no gradient text and no neon glow. Glass needs something behind it: cards sit on the panel, never on flat white.
+
+## 5. Typography
+
+- **Outfit** (Google Fonts, 300–600) for the interface and every number, with `tabular-nums` on figures (`.tabular`).
+- **Thmanyah Sans** (local files in `web/app/fonts`, 400 / 500 / 600) for Arabic.
+  - When the page is RTL, it comes first in the stack.
+  - Arabic gets line height 1.6 and **letter spacing 0**, because joined letters break with tracking.
+- **JetBrains Mono** (400 / 500) for SQL, keys and IDs.
 
 | Role | Size / weight |
 |---|---|
-| Page title | 28–32 px, 600 |
-| Card title | 16 px, 600 |
-| Card subtitle ("what to read") | 13 px, 400, `--ink-2` |
-| KPI value | 28 px, 600, tabular |
-| Body | 14–15 px, 400 |
-| Caption / axis | 11–12 px, `--ink-3` |
+| Page title (`PageHeader`) | 38 px (30 px on mobile), 600, line height 1.1, −0.02 em |
+| KPI value (`StatTile`) | 30 px (28 px on mobile), 600, tabular |
+| Pill figure (`StatPill`) | 19 px, 600 |
+| Section / card title (`SectionHead`) | 16 px, 600 |
+| Ask Sahra answer | 15.5 px, 400, line height 1.6 |
+| Page lead | 14.5 px, `--ink-2` |
+| Label, card lead | 13 px |
+| Chip, small button | 12.5 px, 500 |
+| Caption, note, AI tag | 11.5 px, `--ink-3` |
+| SQL | 12 px mono |
 
-## 4. Shape, spacing, elevation
+Hierarchy comes from size and the ink steps, not from more weight.
 
-- Radius: cards **20 px**, buttons and inputs 12 px, chips full.
-- Spacing scale 4 / 8 / 12 / 16 / 24 / 32; card padding 20–24 px; grid gap 20 px.
-- Elevation: cards are flat white on the grey-green page; one soft shadow `0 1px 2px rgba(31,54,50,.06)`.
-  No glow, no gradient text, no glass.
-- Layout: fixed 240 px sidebar (desktop), content max 1280 px, 12-column grid. Mobile: bottom tab bar, cards stack.
+Licence: Thmanyah Sans is Thmanyah's typeface. Confirm its licence before any public or commercial use.
 
-## 5. Components
+## 6. Shape, spacing, layout
 
-| Component | Spec |
-|---|---|
-| **KPI card** | label, value, delta chip (▲ / ▼ + % + "vs …"), note with additivity. Hero variant: mustard background; dark variant: `--side` background with white text — the three top cards of the reference |
-| **Chart card** | title + one-line reading guide + chart + source line (`mart.mv_…`) |
-| **Line / area chart** | 2 px line, soft area fill (series colour at 12 % → 0 %), hover crosshair + tooltip, Ramadan as an `--accent-soft` band |
-| **Bar chart** | thin bars, 4 px rounded top, 2 px gap; stacked bars use series-1 + side teal like the reference "Statistics" card |
-| **Donut** | max 5 slices, legend with values, centre label (total) |
-| **Table** | no vertical lines, 52 px rows, avatar/flag + two-line cell, numbers right-aligned, status pill |
-| **Tooltip** | dark `--side` pill with white text (like "3500 passengers" in the reference) |
-| **Tabs / segmented control** | `--card-2` track, white active segment |
-| **Chat (Ask Sahra)** | user bubble `--card-2`, answer in a white card with "AI-generated" tag, SQL in mono on `--card-2` |
-| **Guard / info notice** | `--accent-soft` background, shield icon, `--ink` text |
+- **Radius:**
+  - glass cards and stat tiles: 24 px;
+  - panel: 32 px;
+  - buttons, chips, nav pills and desktop stat pills: full;
+  - inputs and the chat box: 16 px;
+  - tables, SQL blocks and notices: 12 px.
+- **Spacing:** steps of 4 px (4 / 8 / 12 / 16 / 20 / 24 / 32).
+  - Stat tiles pad 20 px, chart cards 20–24 px.
+  - The card grid gap is 20 px.
+  - Sections are 32 px apart.
+- **Layout:**
+  - the sidebar sits on the frame at desktop widths, with the panel beside it;
+  - on mobile, a floating liquid tab bar at the bottom, and cards stack;
+  - Overview follows an inverted pyramid: headline KPIs → gauge, plan mix and revenue map → health pills and the Ask card → the three-year trend → the six findings.
 
-## 6. Motion
+## 7. Components
 
-150–200 ms ease-out on hover and tab changes; charts don't animate on load (faster, calmer);
-`prefers-reduced-motion` turns all motion off.
+| Component | Where | Spec |
+|---|---|---|
+| **PageHeader** | `layout/Page.tsx` | eyebrow with an icon in an `--accent-soft` disc, title, lead with `Hi` highlights (`--amber`, or `--critical` when bad), up to two actions |
+| **StatTile** | `layout/Page.tsx` | label, value, optional mini bars, DeltaChip + "vs …", additivity note, Show SQL. `hero` variant = `.glass-vivid` |
+| **DeltaChip** | `layout/Page.tsx` | arrow + signed value + `%` or `pts`. Colour follows `good`, not direction: good `--accent-soft`/`--good`, bad `#FFE4DA`/`--critical-ink`, flat a faint ink tint; vivid and dark variants |
+| **StatPill** | `layout/Page.tsx` | wide pill: a round figure or ring, title, one sentence, optional DeltaChip; light or dark glass |
+| **SectionHead** | `layout/Page.tsx` | 16 px title, one-line lead, optional right-hand control |
+| **Buttons** | `PageHeader`, `AskChat` | dark action (`--side`, white text, `--accent` icon); glass action (`.card` as a pill); accent submit (`--accent` with an ink arrow, 44 px). Focus ring 2 px `--amber` |
+| **Notice** | `AskChat` | `--accent-soft` band, shield icon in `--amber`, bold lead in `--ink`, then `--ink-2` |
+| **Sidebar nav** | `Shell.tsx` | 36 px rows, 17 px lucide icons, `--side-ink-2` labels; active item = `.liquid` pill with white text; groups "Dashboard", "AI", "Lab" |
+| **Ask Sahra answer** | `ask/AskChat.tsx` | question in a `--surface-2` bubble; answer card: AI tag (model, time) → 3–7 word title → one sentence → chart → table (open for 2–15 rows) → "How I got this" with the SQL; footer "Answers come only from the warehouse" |
+| **Fact browser** | `warehouse/FactBrowser.tsx` | day chips with a "new" badge for incremental loads; a mono table with each key and its dimension name; pagination |
+| **SQL dialog** | `SqlButton.tsx` | modal over a blurred backdrop; the query in mono on `--surface-2` |
+| **Charts** | `charts/`, Recharts | 2 px lines, thin bars with rounded tops, hover crosshair and tooltip on a dark `--side` pill; Ramadan as an `--accent-soft` band |
 
-## 7. Rollout order (once approved)
+## 8. Content rules
 
-1. Swap tokens in `web/app/globals.css` (one file: every page uses the tokens).
-2. New sidebar + KPI card variants in `Shell.tsx` and the tile component.
-3. Re-colour charts (series, ramps, map) and check each page on desktop and mobile.
-4. Logo: the sidebar stays dark teal, so the current reversed logo still works there; a dark-ink variant
-   (`sahra-horizontal.svg`, to be made) is needed for the light mobile top bar.
+- **Voice:** plain and specific, written for the company owner. Lead with the answer: "Saudi Arabia watched the most last month", not "Here are the results".
+- **Changes** always say what they compare to: "+4.2 % vs Nov 2025".
+- **Formatting:**
+  - sentence case;
+  - no exclamation marks;
+  - money in USD as `$1.2M` and `$7.1k`;
+  - rates as `%` with one decimal; changes in rates as `pts`.
+- **AI text** carries an "AI-generated" tag with the model and time, and never invents a number.
 
----
+## 9. Iconography and brand
 
-## v3 "Liquid Oasis" (current, replaces the colours above)
+- **Icons:** lucide, stroke 2 at 13–17 px, in the text colour of their role. No emoji as icons.
+- **Illustration:** the Ramadan moon (a `--gold` crescent) is the only one.
+- **Logos** (`web/public/brand`):
+  - `sahra-horizontal.svg` on light grounds;
+  - `sahra-horizontal-reversed.svg` on the frame and the sidebar;
+  - `sahra-symbol-color.svg` and `favicon.svg` for icons.
 
-- **Frame:** deep emerald `#0A3B34`, lit by soft green, gold and coral light. The sidebar sits directly on it.
-- **Panel:** the content lives in one large rounded panel (`#EEF6F2`, 32 px radius) with soft pastel light inside.
-- **Glass:** cards are frosted glass in the spirit of Apple's Liquid Glass:
-  - `rgba(255,255,255,.62)` fill;
-  - `blur(24px) saturate(180%)`;
-  - a specular top edge (inset highlights);
-  - a sheen across the top-left;
-  - a soft shadow.
-- **Glass variants:**
-  - `.glass-dark`: dark pills.
-  - `.glass-vivid`: green hero tile and call-to-action card.
-  - `.liquid`: chrome on the frame (active nav pill, floating mobile tab bar). In Chromium, `.liquid-bend` also bends the backdrop with an SVG displacement filter.
-- **Accent:** vivid green `#22C55E` for fills; `#0B7A43` for text on glass. Coral `#FF6B3D` for highlights and the map. Gold `#F5B82E` for the moon.
-- **Series:** `#0E9F6E`, `#6D5BF5`, `#EF5B34`, `#0C8FCB`, `#C88600`. Validated with the dataviz validator; every check passes.
-- **Overview layout** (inverted pyramid):
-  1. Four headline KPIs.
-  2. Completion gauge, plan mix and revenue map.
-  3. Health pills and the Ask Sahra card.
-  4. The three-year trend.
-  5. The six findings.
+## 10. Motion
+
+- `.rise`: 420 ms, fade plus 8 px up, staggered 45 ms between tiles.
+- `.lift`: hover, −2 px, 200 ms.
+- SQL dialog: 180 ms pop.
+- All motion is off under `prefers-reduced-motion`.
+
+## 11. Known gaps
+
+- White text on the vivid hero tile passes contrast only where the gradient is dark. Keep hero text large, or move it toward the darker lower-right.
+- `--ink-3` directly on the panel is below 4.5 : 1. Use `--ink-2` outside cards.
+- The map's two colour ramps ("amber" and "coral", chosen per measure in `components/map/metrics.ts`) live in the map components and are not tokens yet.
