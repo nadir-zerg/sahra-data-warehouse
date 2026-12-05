@@ -69,8 +69,10 @@ def main():
     })
     print("Webhook:", "set" if r.get("ok") else r.get("description"), f"-> {site}/api/telegram")
     r = call(token, "setMyCommands", {"commands": [
-        {"command": "today", "description": "Morning briefing: key numbers and alerts"},
-        {"command": "alerts", "description": "What looks unusual right now"},
+        {"command": "today", "description": "How yesterday went, and what needs attention"},
+        {"command": "weekly", "description": "Weekly report: the last 7 days"},
+        {"command": "monthly", "description": "Monthly report: last month"},
+        {"command": "alerts", "description": "Every rule that looks unusual right now"},
         {"command": "ask", "description": "Ask the warehouse a question (English or Arabic)"},
         {"command": "help", "description": "What I can do"},
     ]})

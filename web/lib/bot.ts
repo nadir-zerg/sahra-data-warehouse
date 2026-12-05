@@ -1,12 +1,11 @@
 import "server-only";
 import { ask } from "./ask";
 import { getAlerts, type Alert } from "./alerts";
-import { computeKpis } from "./kpi";
 import { LlmError } from "./llm";
-import { getAsOf, getDaily } from "./queries";
+import { dailyReport, monthlyReport, weeklyReport } from "./reports";
 import { esc, send, siteUrl, subscribers, typing } from "./telegram";
 
-/** The Sahra Telegram bot: commands, the morning briefing and alerts. Every number comes from the warehouse marts. */
+/** The Sahra Telegram bot: commands, the daily / weekly / monthly reports and alerts. Every number comes from the warehouse marts. */
 
 const ICON: Record<Alert["level"], string> = { critical: "🔴", warning: "🟠", info: "🔵" };
 
@@ -14,8 +13,10 @@ const button = (text: string, path = "/") => ({ reply_markup: { inline_keyboard:
 
 const HELP = [
   "<b>Commands</b>",
-  "/today: the morning briefing (key numbers and alerts)",
-  "/alerts: what looks unusual right now",
+  "/today: how yesterday went, and anything that needs attention",
+  "/weekly: the last 7 days against the 7 before",
+  "/monthly: last month against the month before",
+  "/alerts: every rule that looks unusual right now",
   "/ask <i>question</i>: ask the warehouse, in English or Arabic",
   "",
   "You can also just type a question, for example:",
@@ -30,27 +31,9 @@ function alertLines(alerts: Alert[], max = 6) {
   return lines;
 }
 
-/** The morning briefing: the same eight KPIs as the Overview page, then the alerts. */
+/** The morning message: how yesterday went and what deserves attention (lib/reports.ts). */
 export async function briefing(): Promise<string> {
-  const [rows, asOf, alerts] = await Promise.all([getDaily(), getAsOf(), getAlerts()]);
-  const day = new Date(asOf.date + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const kpis = computeKpis(rows).map((k) => {
-    const flat = k.delta === null || Math.abs(k.delta) < (k.deltaText.includes("pts") ? 0.0005 : 0.005);
-    const good = flat ? null : (k.delta! > 0) === k.upIsGood;
-    const mark = flat ? "→" : k.delta! > 0 ? "▲" : "▼";
-    return `• ${esc(k.label)}: <b>${esc(k.value)}</b>  ${mark} ${esc(k.deltaText)}${good === null ? "" : good ? " ✓" : " ⚠️"}`;
-  });
-  const n = alerts.length;
-  return [
-    `🌙 <b>Sahra · morning briefing</b>`,
-    `${esc(day)} · ${esc(asOf.hijri)}`,
-    "",
-    ...kpis,
-    "<i>Changes are against the 30 days before. ✓ better, ⚠️ worse.</i>",
-    "",
-    `<b>Alerts</b>${n ? ` (${n})` : ""}`,
-    ...alertLines(alerts),
-  ].join("\n");
+  return dailyReport();
 }
 
 function table(columns: string[], rows: Record<string, unknown>[]) {
@@ -118,7 +101,7 @@ export async function handle(u: Update) {
         HELP,
         "",
         subscribed
-          ? "✅ This chat receives the morning briefing and the alerts."
+          ? "✅ This chat receives the morning report and the alerts."
           : `This chat's id is <code>${chatId}</code>. Add it to TELEGRAM_CHAT_IDS to receive the morning briefing and the alerts here.`,
       ].join("\n"), button("Open the dashboard"));
     }
@@ -128,6 +111,14 @@ export async function handle(u: Update) {
     case "briefing":
       await typing(chatId);
       return send(chatId, await briefing(), button("Open the dashboard"));
+    case "weekly":
+    case "week":
+      await typing(chatId);
+      return send(chatId, await weeklyReport(), button("Open the dashboard"));
+    case "monthly":
+    case "month":
+      await typing(chatId);
+      return send(chatId, await monthlyReport(), button("Open Finance", "/finance"));
     case "alerts": {
       await typing(chatId);
       const alerts = await getAlerts();
