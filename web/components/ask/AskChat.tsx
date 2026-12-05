@@ -16,7 +16,7 @@ const SUGGESTIONS = [
   "ما هي طريقة الدفع التي تفشل أكثر في المغرب العربي؟",
 ];
 
-const STEPS = ["Reading the semantic layer…", "Writing the SQL…", "Running it on the warehouse…", "Explaining the result…"];
+const STEPS = ["Reading the semantic layer…", "Writing the SQL…", "Running it on the warehouse…"];
 
 export function AskChat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -45,13 +45,29 @@ export function AskChat() {
     setStep(0);
     setBusy(true);
     try {
-      const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, history }) });
+      // the table first; the one-line explanation follows in its own request
+      const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, history, explain: false }) });
       const j = await r.json();
       setMsgs((m) => m.map((x) => (x.id === id ? (r.ok ? { ...x, res: j } : { ...x, error: j.error ?? "Something went wrong." }) : x)));
+      if (r.ok && j.kind === "answer" && !j.answer) explainLater(id, q, j);
     } catch {
       setMsgs((m) => m.map((x) => (x.id === id ? { ...x, error: "Could not reach the server." } : x)));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function explainLater(id: number, q: string, res: AskResult) {
+    const set = (answer: string, ms: number, model?: string) =>
+      setMsgs((m) => m.map((x) => (x.id === id && x.res ? { ...x, res: { ...x.res, answer, timings: { ...x.res.timings, answerMs: ms },
+        model: model && model !== "none" && model !== x.res.model ? `${x.res.model} + ${model}` : x.res.model } } : x)));
+    try {
+      const r = await fetch("/api/ask/explain", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: q, rows: (res.rows ?? []).slice(0, 30), cut: (res.rowCount ?? 0) >= 500 }) });
+      const j = await r.json();
+      set(r.ok ? j.answer : `${res.rowCount ?? 0} rows from the warehouse.`, j.ms ?? 0, j.model);
+    } catch {
+      set(`${res.rowCount ?? 0} rows from the warehouse.`, 0);
     }
   }
 
@@ -112,7 +128,8 @@ export function AskChat() {
 
 function Answer({ res }: { res: AskResult }) {
   const [open, setOpen] = useState(false);
-  const [table, setTable] = useState(false);
+  // a short result is the answer itself: show its table straight away, under the sentence
+  const [table, setTable] = useState((res.rowCount ?? 0) > 1 && (res.rowCount ?? 0) <= 15);
   const guard = res.attempts.filter((a) => a.by === "guard");
   const total = res.timings.planMs + res.timings.sqlMs + res.timings.answerMs;
   return (
@@ -121,7 +138,13 @@ function Answer({ res }: { res: AskResult }) {
         <Sparkles size={13} className="text-amber" /> AI-generated · {res.model} · {(total / 1000).toFixed(1)} s
       </div>
       {res.title && <h3 dir="auto" className="text-[15px] font-medium">{res.title}</h3>}
-      <p dir="auto" className="text-[15.5px] leading-relaxed">{res.answer}</p>
+      {res.answer ? (
+        <p dir="auto" className="text-[15.5px] leading-relaxed">{res.answer}</p>
+      ) : (
+        <p className="flex items-center gap-2 text-[14px] text-ink-3" aria-live="polite">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-amber" /> Explaining the result…
+        </p>
+      )}
 
       {res.rows && res.columns && (
         <>

@@ -1,23 +1,13 @@
 import { ask, type HistoryItem } from "@/lib/ask";
 import { LlmError } from "@/lib/llm";
+import { limited } from "@/lib/ratelimit";
 
 export const maxDuration = 60;
 
-// a light per-instance limit so a public link cannot burn the AI quota
-const hits = new Map<string, number[]>();
-function limited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > 30;
-}
-
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (limited(ip)) return Response.json({ error: "Too many questions. Wait a few minutes." }, { status: 429 });
+  if (limited(req, "ask", 30)) return Response.json({ error: "Too many questions. Wait a few minutes." }, { status: 429 });
 
-  let body: { question?: unknown; history?: unknown };
+  let body: { question?: unknown; history?: unknown; explain?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -35,7 +25,7 @@ export async function POST(req: Request) {
     : [];
 
   try {
-    return Response.json(await ask(question, history));
+    return Response.json(await ask(question, history, { explain: body.explain !== false }));
   } catch (e) {
     if (e instanceof LlmError) return Response.json({ error: e.message }, { status: 502 });
     console.error("[sahra] ask failed:", e);
