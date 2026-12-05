@@ -64,7 +64,10 @@ CREATE SEQUENCE IF NOT EXISTS etl.payment_seq;
 SELECT setval('etl.session_seq', greatest((SELECT max(session_id) FROM dw.fact_viewing), (SELECT last_value FROM etl.session_seq)));
 SELECT setval('etl.payment_seq', greatest((SELECT max(payment_id) FROM dw.fact_payment), (SELECT last_value FROM etl.payment_seq)));
 
--- mv_geo_rollup has an expression index (COALESCE on the ROLLUP nulls), so it cannot be refreshed CONCURRENTLY
+-- mv_geo_rollup has an expression index (COALESCE on the ROLLUP nulls), so it cannot be refreshed CONCURRENTLY.
+-- All eight refreshes run in the caller's transaction: they become visible together or not at all, so the
+-- dashboard never mixes marts of different days (CONCURRENTLY keeps them readable meanwhile; mv_geo_rollup goes
+-- last so its exclusive lock is held only for the final seconds).
 CREATE OR REPLACE PROCEDURE etl.refresh_marts(p_run int DEFAULT NULL, p_concurrently boolean DEFAULT true)
 LANGUAGE plpgsql AS $$
 DECLARE mv text; t timestamptz;
@@ -75,7 +78,6 @@ BEGIN
         EXECUTE format('REFRESH MATERIALIZED VIEW %s mart.%I',
                        CASE WHEN p_concurrently AND mv <> 'mv_geo_rollup' THEN 'CONCURRENTLY' ELSE '' END, mv);
         IF p_run IS NOT NULL THEN CALL etl.log(p_run, 'refresh mart.' || mv, NULL, NULL, NULL, t); END IF;
-        COMMIT;
     END LOOP;
 END $$;
 
@@ -442,12 +444,30 @@ DECLARE
     r int;
     n_days int := 0;
     last_r int;
+    last_status text;
+    marts_behind boolean;
 BEGIN
     -- a run that died half-way (connection lost, timeout) is marked as such
     UPDATE etl.load_run SET status = 'FAILED' WHERE status = 'RUNNING' AND started_at < now() - interval '1 hour';
+    COMMIT;
+    -- another load still running: leave it alone
+    IF EXISTS (SELECT 1 FROM etl.load_run WHERE run_type = 'INCREMENTAL' AND status = 'RUNNING') THEN
+        RAISE NOTICE 'an incremental load is already running; nothing to do';
+        RETURN;
+    END IF;
 
     SELECT max(d2.full_date) + 1 INTO d
     FROM dw.fact_subscription_daily f JOIN dw.dim_date d2 USING (date_key);
+    -- the newest day may be only partly loaded: its run failed after the subscriptions step committed.
+    -- Every loader deletes its day before writing, so that day is simply loaded again.
+    SELECT r2.status INTO last_status
+    FROM etl.load_log l JOIN etl.load_run r2 USING (run_id)
+    WHERE l.step LIKE format('extract %s %%', d - 1)
+    ORDER BY l.run_id DESC LIMIT 1;
+    IF last_status IS NOT NULL AND last_status <> 'SUCCESS' THEN
+        RAISE NOTICE 'day % was only partly loaded (run %); loading it again', d - 1, last_status;
+        d := d - 1;
+    END IF;
     -- at most a month per call, so one call never runs for hours
     d_to := least(d_to, d + 30);
 
@@ -460,16 +480,26 @@ BEGIN
         CALL etl.inc_load_server_health(r, d);    COMMIT;
         CALL etl.inc_load_viewing(r, d);          COMMIT;
         CALL etl.inc_load_incident(r, d);         COMMIT;
-        UPDATE etl.load_run SET finished_at = clock_timestamp(), status = 'SUCCESS' WHERE run_id = r;
+        -- the last day becomes SUCCESS only once the marts show it (below); if the refresh fails, that run stays
+        -- unfinished, is marked FAILED later, and the next call loads the day again and refreshes
+        IF d < d_to OR NOT p_refresh THEN
+            UPDATE etl.load_run SET finished_at = clock_timestamp(), status = 'SUCCESS' WHERE run_id = r;
+        END IF;
         COMMIT;
         n_days := n_days + 1;
         last_r := r;
         d := d + 1;
     END LOOP;
 
-    IF n_days > 0 AND p_refresh THEN
-        CALL etl.refresh_marts(last_r, true);                -- 3. refresh the marts once for all new days
-        UPDATE etl.load_run SET finished_at = clock_timestamp() WHERE run_id = last_r;
+    -- 3. refresh the marts once for all new days, or again if an earlier refresh failed and left them behind
+    SELECT (SELECT max(full_date) FROM mart.mv_daily_kpi)
+           < (SELECT max(d2.full_date) FROM dw.fact_subscription_daily f JOIN dw.dim_date d2 USING (date_key))
+    INTO marts_behind;
+    IF p_refresh AND (n_days > 0 OR marts_behind) THEN
+        CALL etl.refresh_marts(last_r, true);                -- all or nothing, in this transaction
+        IF last_r IS NOT NULL THEN
+            UPDATE etl.load_run SET finished_at = clock_timestamp(), status = 'SUCCESS' WHERE run_id = last_r;
+        END IF;
         COMMIT;
     END IF;
 

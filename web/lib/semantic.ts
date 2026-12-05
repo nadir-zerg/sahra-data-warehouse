@@ -131,12 +131,19 @@ export function guardSql(sql: string): string | null {
   if (s.includes(";")) return "Only one statement is allowed.";
   if (/\b(insert|update|delete|merge|drop|alter|create|truncate|grant|revoke|copy|call|do|vacuum|analyze|refresh|set|reset|lock|listen|notify|prepare|execute)\b/.test(lower.replace(/'[^']*'/g, "''")))
     return "The statement contains a keyword that is not allowed in a read-only question.";
+  // Quoted identifiers ("pg_catalog"."pg_authid", "etl".x) would slip past the name checks below, so they are refused.
+  // Only a quoted column alias after AS is allowed (readable Arabic or French headers).
+  if (lower.replace(/'[^']*'/g, "''").replace(/\bas\s+"[^"]*"/g, "as x").includes('"'))
+    return "Quoted identifiers are not allowed: write plain schema.table and column names.";
   if (/\b(pg_\w+|current_setting|set_config|dblink\w*|lo_\w+|query_to_xml)\s*\(/.test(lower)) return "System functions are not allowed.";
   if (/\b(pg_catalog|information_schema|staging|etl|public)\s*\./.test(lower)) return "Only the dw and mart schemas described above may be queried.";
   for (const m of lower.matchAll(/\b(dw|mart)\.([a-z_][a-z0-9_]*)/g)) {
     const rel = `${m[1]}.${m[2]}`;
     if (!ALLOWED.has(rel)) return `${rel} is not part of the semantic layer.`;
   }
+  // dw.fact_viewing holds 2.4 million rows partitioned by date_key: without a date_key filter every partition is read.
+  if (/\bdw\.fact_viewing\b/.test(lower) && !/\bwhere\b[\s\S]*\bdate_key\s*(=|<|>|between\b|in\b)/.test(lower))
+    return "dw.fact_viewing must be filtered on date_key (e.g. WHERE f.date_key BETWEEN 20261101 AND 20261130) so only the needed partitions are read.";
   // additivity guard
   for (const col of NON_ADDITIVE) {
     const re = new RegExp(`\\b(sum|avg)\\s*\\(\\s*(distinct\\s+)?([a-z_]+\\.)?${col}\\s*\\)`);

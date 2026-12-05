@@ -57,10 +57,12 @@ Five fact tables share conformed dimensions. Each is a different **fact table ty
 | `dim_customer` | **SCD Type 2** on home city (customers who move get a new version with valid_from / valid_to) |
 | `dim_plan` | Mobile, Basic, Standard, Premium |
 | `dim_content` | genre, type (Movie/Series), language, origin, Original or licensed, Ramadan series |
-| `dim_device` | device type → OS → app version |
+| `dim_device` | device type → OS → app version (non-strict, see the note below) |
 | `dim_server` | server → city → country (CDN edge nodes) |
 | `dim_payment_method` | method → family |
 | `dim_error` | error code → category → severity (key 0 = no error) |
+
+**Note on `dim_device`: a non-strict hierarchy, on purpose.** Android runs on both phones and tablets, so the OS `Android` sits under two device types: Mobile and Tablet. Each device row still has exactly one type, so a roll-up by device type is correct. But a roll-up by OS alone adds Mobile and Tablet Android together, and a drill-down from `Android` back up to a single device type is ambiguous. Group by `device_type, os` together when both levels are shown. The alternative was to split the OS into "Android (phone)" and "Android (tablet)", but that would invent an OS that doesn't exist.
 
 ## 3. Additivity (why it matters for AI)
 
