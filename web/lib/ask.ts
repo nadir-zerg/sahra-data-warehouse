@@ -127,7 +127,7 @@ export async function explain(question: string, rows: Record<string, unknown>[],
     const out = await geminiJson<{ answer: string }>(ANSWER_PROMPT, [{
       role: "user",
       text: `<question>${question}</question>\nResult (${rows.length}${cut ? "+, cut" : ""} rows; first 30 shown):\n${JSON.stringify(rows.slice(0, 30))}`,
-    }], ANSWER_SCHEMA, 0.2, { plan: answerHedge(), deadlineMs: 7_000, check: checkAnswer });
+    }], ANSWER_SCHEMA, 0, { plan: answerHedge(), deadlineMs: 7_000, check: checkAnswer });
     return { answer: out.data.answer.trim(), ms: Date.now() - a0, model: out.model };
   } catch {
     const answer = isArabic(question)
