@@ -3,7 +3,7 @@
 Status: **applied** to every page:
 - Overview, Arab World Map, Audience & Content, Operations, Finance;
 - Ask Sahra, Connect your AI, What-If & Chaos;
-- Under the hood, The biggest table, and the presentation.
+- Under the hood, All the tables, and the presentation.
 
 **Source of truth: the code.**
 - `web/app/globals.css` holds the tokens and the glass materials.
@@ -178,7 +178,7 @@ Licence: Thmanyah Sans is Thmanyah's typeface. Confirm its licence before any pu
 | **Notice** | `AskChat` | `--accent-soft` band, shield icon in `--amber`, bold lead in `--ink`, then `--ink-2` |
 | **Sidebar nav** | `Shell.tsx` | 36 px rows, 17 px lucide icons, `--side-ink-2` labels; active item = `.liquid` pill with white text; groups "Dashboard", "AI", "Lab" |
 | **Ask Sahra answer** | `ask/AskChat.tsx` | question in a `--surface-2` bubble; answer card: AI tag (model, time) → 3–7 word title → one sentence → chart → table (open for 2–15 rows) → "How I got this" with the SQL; footer "Answers come only from the warehouse" |
-| **Fact browser** | `warehouse/FactBrowser.tsx` | day chips with a "new" badge for incremental loads; a mono table with each key and its dimension name; pagination |
+| **Table explorer** | `warehouse/TableExplorer.tsx` | table chips grouped by role with their row counts; every column with its type; a mono table with a sticky row number; first/previous/next/last, go to row, go to date; CSV download |
 | **SQL dialog** | `SqlButton.tsx` | modal over a blurred backdrop; the query in mono on `--surface-2` |
 | **Charts** | `charts/`, Recharts | 2 px lines, thin bars with rounded tops, hover crosshair and tooltip on a dark `--side` pill; Ramadan as an `--accent-soft` band |
 

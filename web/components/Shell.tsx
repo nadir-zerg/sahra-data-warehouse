@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug, FlaskConical, Rows3, Table2 } from "lucide-react";
+import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug, FlaskConical, Table2 } from "lucide-react";
 import { LangMenu, LangProvider, useLang, useT } from "@/components/i18n/Lang";
 
 const NAV = [
@@ -14,7 +14,6 @@ const NAV = [
   { href: "/connect", label: "Connect your AI", short: "Connect", icon: Plug, group: "AI" },
   { href: "/lab", label: "What-If & Chaos", short: "Lab", icon: FlaskConical, group: "Lab" },
   { href: "/warehouse", label: "Under the hood", short: "Engine", icon: Database, group: "Lab" },
-  { href: "/warehouse/rows", label: "The biggest table", short: "Rows", icon: Rows3, group: "Lab" },
   { href: "/warehouse/tables", label: "All the tables", short: "Tables", icon: Table2, group: "Lab" },
 ];
 const GROUPS = ["Dashboard", "AI", "Lab"];
@@ -53,7 +52,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const t = useT();
   const { lang } = useLang();
   const path = usePathname();
-  // the most specific item wins (/warehouse/rows lights "The biggest table", not "Under the hood")
+  // the most specific item wins (/warehouse/tables lights "All the tables", not "Under the hood")
   const match = NAV.map((i) => i.href).filter((h) => (h === "/" ? path === "/" : path === h || path.startsWith(h + "/")))
     .sort((a, b) => b.length - a.length)[0];
   const active = (href: string) => href === match;

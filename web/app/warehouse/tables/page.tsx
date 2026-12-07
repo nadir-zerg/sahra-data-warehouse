@@ -1,4 +1,4 @@
-import { Database, Rows3, Server, Table2 } from "lucide-react";
+import { Database, Server, Table2 } from "lucide-react";
 import { withWarehouse } from "@/components/NotConnected";
 import { T } from "@/components/i18n/Lang";
 import { Hi, PageHeader, SectionHead, StatTile } from "@/components/layout/Page";
@@ -33,7 +33,7 @@ async function TablesPage() {
     <div className="space-y-6">
       <PageHeader eyebrow="Under the hood · every table" icon={Table2} title="All the tables, every row"
         lead={<T v={{ n: <Hi>{n(factRows)}</Hi> }}>{"The five fact tables hold {n} rows. Pick any table below and read it from its first row to its last, with every column exactly as PostgreSQL stores it."}</T>}
-        actions={[{ href: "/warehouse/rows", label: "The biggest table", icon: Rows3 }, { href: "/warehouse", label: "How the warehouse is built", icon: Server }]} />
+        actions={[{ href: "/warehouse", label: "How the warehouse is built", icon: Server }]} />
 
       <section aria-label="Table numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile i={0} hero label="Rows in the five fact tables" value={n(factRows)}
