@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug, FlaskConical, Rows3 } from "lucide-react";
+import { Globe2, LayoutDashboard, Film, Server, Wallet, Database, MessageCircleQuestion, Plug, FlaskConical, Rows3, Table2 } from "lucide-react";
 import { LangMenu, LangProvider, useLang, useT } from "@/components/i18n/Lang";
 
 const NAV = [
@@ -15,6 +15,7 @@ const NAV = [
   { href: "/lab", label: "What-If & Chaos", short: "Lab", icon: FlaskConical, group: "Lab" },
   { href: "/warehouse", label: "Under the hood", short: "Engine", icon: Database, group: "Lab" },
   { href: "/warehouse/rows", label: "The biggest table", short: "Rows", icon: Rows3, group: "Lab" },
+  { href: "/warehouse/tables", label: "All the tables", short: "Tables", icon: Table2, group: "Lab" },
 ];
 const GROUPS = ["Dashboard", "AI", "Lab"];
 
