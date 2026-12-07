@@ -15,7 +15,7 @@ import {
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, DrawSVGPlugin, SplitText);
 
 export type DeckData = {
-  asOf: string; subscribers: number; mrr: number; sessions: number; staging: number; warehouseRows: number;
+  asOf: string; subscribers: number; mrr: number; sessions: number; etlIn: number; etlOut: number; warehouseRows: number;
   facts: { name: string; rows: number }[]; dims: { name: string; rows: number }[];
   marts: number; mvRows: number; partitions: number; rejected: number; reasons: { reason: string; n: number }[];
   spellingCount: number; dzSpellings: string[]; commaAmounts: number; messyCities: number;
@@ -464,16 +464,17 @@ export function Deck({ data }: { data: DeckData }) {
               <Head size={58}>A filter that never throws anything away in silence</Head>
             </div>
             <div className="absolute left-[110px] top-[330px] w-[500px] space-y-2 text-[22px]" style={{ color: INK2 }}>
-              <p className="rv text-[48px] font-semibold" style={{ color: INK }}><Num v={data.staging} f="m" /></p>
-              <p className="rv">raw rows in, from the staging area</p>
+              <p className="rv text-[48px] font-semibold" style={{ color: INK }}><Num v={data.etlIn} f="m" /></p>
+              <p className="rv">raw viewing sessions in, from the staging area</p>
               <p className="rv pt-6 text-[20px] leading-[1.5]">Each row is typed, cleaned and matched to its country, city, customer and title, or refused.</p>
             </div>
             <p className="rv absolute left-[822px] top-[262px] text-[19px] font-medium" style={{ color: GREEN_TEXT }}>ETL in PL/pgSQL, inside PostgreSQL</p>
             <div className="absolute left-[900px] top-[540px] w-[600px] text-[22px]" style={{ color: INK2 }}>
-              <p className="rv"><b className="text-[48px] font-semibold" style={{ color: GREEN_TEXT }}><Num v={data.warehouseRows} f="m" /></b> clean rows reach the warehouse</p>
+              <p className="rv"><b className="text-[48px] font-semibold" style={{ color: GREEN_TEXT }}><Num v={data.etlOut} f="m" /></b> clean sessions reach the warehouse</p>
+              <p className="rv mt-2 text-[16px] leading-[1.45]" style={{ color: INK2 }}>The whole warehouse holds <Num v={data.warehouseRows} f="m" /> rows: the ETL also builds rows of its own (daily subscriber snapshot, customer history, calendar) and adds a day every night.</p>
             </div>
             <div className="absolute left-[960px] top-[680px] w-[560px]">
-              <p className="rv text-[22px]"><b className="font-semibold" style={{ color: CORAL_TEXT }}><Num v={data.rejected} /></b> rows refused, each kept with its reason:</p>
+              <p className="rv text-[22px]"><b className="font-semibold" style={{ color: CORAL_TEXT }}><Num v={data.rejected} /></b> sessions refused, each kept with its reason:</p>
               <p className="rv mt-1 text-[18px]" style={{ color: INK2 }}>{reasons.map((r) => `${r.reason} (${fmt(r.n)})`).join(" · ")}</p>
             </div>
             <div className="absolute bottom-[70px] left-[110px]"><Term>ETL: extract, transform, load</Term></div>

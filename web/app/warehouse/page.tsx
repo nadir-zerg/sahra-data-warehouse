@@ -66,7 +66,7 @@ async function WarehousePage() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Under the hood · PostgreSQL warehouse" icon={Database} title="Under the hood"
-        lead={<T v={{ a: <Hi>{millions(sum(staging))}</Hi>, b: <Hi>{millions(sum(dw))}</Hi> }}>{"{a} raw rows in, {b} warehouse rows out. How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast."}</T>}
+        lead={<T v={{ a: <Hi>{millions(sum(staging))}</Hi>, b: <Hi>{millions(sum(dw))}</Hi> }}>{"{a} raw rows loaded from staging, {b} rows in the warehouse today. How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast."}</T>}
         actions={[{ href: "/connect", label: "Connect your AI", icon: Plug }, { href: "/ask", label: "Ask Sahra", icon: Sparkles, dark: true }]} />
 
       <section aria-label="Warehouse numbers" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -15,7 +15,8 @@ async function PresentationPage() {
   const dw = w.rels.filter((r) => r.schema === "dw" && r.name !== "measure_catalog" && r.name !== "dim_hierarchy");
   const facts = dw.filter((r) => r.name.startsWith("fact_"));
   const dims = dw.filter((r) => r.name.startsWith("dim_"));
-  const staging = w.rels.filter((r) => r.schema === "staging").reduce((a, r) => a + r.rows, 0);
+  // slide 6 follows one flow end to end, so in = out + refused: playback sessions in the last full load
+  const fv = w.steps.find((s) => s.step === "fact_viewing");
   const last = daily[daily.length - 1];
 
   // one point per week across the whole history: the shape of three Ramadans
@@ -45,14 +46,15 @@ async function PresentationPage() {
     subscribers: last?.active ?? 0,
     mrr: last?.mrr ?? 0,
     sessions: rel("fact_viewing"),
-    staging,
+    etlIn: fv?.read ?? 0,
+    etlOut: fv?.loaded ?? 0,
     warehouseRows: dw.reduce((a, r) => a + r.rows, 0),
     facts: facts.map((f) => ({ name: f.name, rows: f.rows })),
     dims: dims.map((d) => ({ name: d.name, rows: d.rows })),
     marts: w.rels.filter((r) => r.schema === "mart").length,
     mvRows: rel("mv_country_month"),
     partitions: w.partitions.length,
-    rejected: w.rejects.reduce((a, r) => a + r.n, 0),
+    rejected: fv?.rejected ?? w.rejects.reduce((a, r) => a + r.n, 0),
     reasons: w.rejects.slice().sort((a, b) => b.n - a.n).slice(0, 4).map((r) => ({ reason: r.reason, n: r.n })),
     spellingCount: spellings.length,
     dzSpellings: dz.slice(0, 9),

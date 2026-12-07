@@ -149,7 +149,7 @@ export const FR: Record<string, string> = {
   "The third one is a trap: subscribers are a stock, so the guard refuses the sum and your AI switches to the month-end value.": "La troisième est un piège : les abonnés sont un stock, le garde-fou refuse la somme et votre IA bascule sur la valeur de fin de mois.",
   "Works with": "Compatible avec",
   "Under the hood · PostgreSQL warehouse": "Sous le capot · entrepôt PostgreSQL",
-  "{a} raw rows in, {b} warehouse rows out. How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast.": "{a} lignes brutes à l'entrée, {b} lignes propres à la sortie. Comment sont fabriqués les chiffres des autres pages : le modèle, le chargement, les lignes refusées, et ce qui rend les requêtes rapides.",
+  "{a} raw rows loaded from staging, {b} rows in the warehouse today. How the numbers on every other page are made: the model, the load, the rows we refused, and what makes the queries fast.": "{a} lignes brutes chargées depuis le staging, {b} lignes dans l'entrepôt aujourd'hui. Comment sont fabriqués les chiffres des autres pages : le modèle, le chargement, les lignes refusées, et ce qui rend les requêtes rapides.",
   "How the warehouse is built": "Comment l'entrepôt est construit",
   "The pipeline": "La chaîne de traitement",
   "Four schemas in one PostgreSQL database. Data only moves to the right.": "Quatre schémas dans une seule base PostgreSQL. Les données n'avancent que dans un sens.",
