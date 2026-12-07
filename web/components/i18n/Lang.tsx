@@ -4,9 +4,9 @@ import { Check, Languages } from "lucide-react";
 import { DICT, LOCALE, setCurrentLang, type Lang } from "@/lib/i18n/runtime";
 
 /**
- * Three languages without a reload. The English sentence is the key: <T>Hours watched</T> looks the sentence up in the
- * French or Arabic dictionary and falls back to English, so a missing translation never breaks a page.
- * Placeholders like {n} are filled from `v`, and may be styled elements. Arabic switches the page to right-to-left.
+ * Two languages without a reload. The English sentence is the key: <T>Hours watched</T> looks the sentence up in the
+ * French dictionary and falls back to English, so a missing translation never breaks a page.
+ * Placeholders like {n} are filled from `v`, and may be styled elements.
  */
 
 export type { Lang };
@@ -14,7 +14,6 @@ export { LOCALE };
 export const LANGS: { id: Lang; label: string; short: string }[] = [
   { id: "en", label: "English", short: "EN" },
   { id: "fr", label: "Français", short: "FR" },
-  { id: "ar", label: "العربية", short: "ع" },
 ];
 
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "en", setLang: () => {} });
@@ -29,7 +28,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = "ltr";
   }, [lang]);
   const setLang = (l: Lang) => {
     localStorage.setItem("sahra-lang", l);
@@ -82,7 +81,7 @@ export function LangMenu({ tone = "light" }: { tone?: "dark" | "light" }) {
     document.addEventListener("keydown", close);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
-  const label = { en: "Language", fr: "Langue", ar: "اللغة" }[lang];
+  const label = { en: "Language", fr: "Langue" }[lang];
   return (
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}
@@ -97,7 +96,7 @@ export function LangMenu({ tone = "light" }: { tone?: "dark" | "light" }) {
         <div role="menu" aria-label={label}
           className="glass-menu absolute end-0 top-12 z-50 w-44 overflow-hidden rounded-[18px] p-1.5">
           {LANGS.map((l) => (
-            <button key={l.id} type="button" role="menuitemradio" aria-checked={lang === l.id} lang={l.id} dir={l.id === "ar" ? "rtl" : "ltr"}
+            <button key={l.id} type="button" role="menuitemradio" aria-checked={lang === l.id} lang={l.id}
               onClick={() => { setLang(l.id); setOpen(false); }}
               className={`flex w-full items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-[14px] transition-colors ${
                 lang === l.id ? "bg-accent-soft font-medium text-ink" : "text-ink-2 hover:bg-ink/5 hover:text-ink"}`}>

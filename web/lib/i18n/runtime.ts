@@ -1,4 +1,3 @@
-import { AR } from "./ar";
 import { FR } from "./fr";
 
 /**
@@ -8,15 +7,15 @@ import { FR } from "./fr";
  * On the server it always stays English; server pages use <T> and <D> instead.
  */
 
-export type Lang = "en" | "fr" | "ar";
-export const DICT: Record<Lang, Record<string, string>> = { en: { "Series (one title)": "Series" } as Record<string, string>, fr: FR, ar: AR };
-export const LOCALE: Record<Lang, string> = { en: "en-GB", fr: "fr-FR", ar: "ar-u-nu-latn" };
+export type Lang = "en" | "fr";
+export const DICT: Record<Lang, Record<string, string>> = { en: { "Series (one title)": "Series" } as Record<string, string>, fr: FR };
+export const LOCALE: Record<Lang, string> = { en: "en-GB", fr: "fr-FR" };
 
 let current: Lang = "en";
 export const setCurrentLang = (l: Lang) => { current = l; };
 export const currentLang = () => current;
 
-/** The locale for toLocaleDateString in the current language (Latin digits in Arabic, like the rest of the page). */
+/** The locale for toLocaleDateString in the current language. */
 export const loc = () => LOCALE[current];
 
 /** Translate a sentence outside a component. Placeholders like {n} are filled from v. */
