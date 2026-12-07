@@ -1,5 +1,6 @@
 import "server-only";
 import { Pool, types } from "pg";
+import { attachDatabasePool } from "@vercel/functions";
 import { env } from "./env";
 
 // numeric and bigint come back as strings by default; the marts hold values well inside double precision
@@ -26,9 +27,19 @@ function settings() {
   };
 }
 
+// The free database allows 20 connections in all (17 for this app). Serverless instances are frozen between requests,
+// so a client-side idle timer cannot be trusted to run: a frozen or killed instance leaves its connections open on the
+// server, and a few of them fill every slot. Three guards:
+//  - few connections per instance;
+//  - the server itself ends any session idle for more than 60 s (idle_session_timeout, set per connection);
+//  - attachDatabasePool closes idle clients before Vercel suspends the instance.
 const g = globalThis as unknown as { __sahraPool?: Pool };
-export const pool = g.__sahraPool ?? new Pool({ ...settings(), max: 5, connectionTimeoutMillis: 10_000 });
+export const pool = g.__sahraPool ?? new Pool({
+  ...settings(), max: 3, idleTimeoutMillis: 5_000, connectionTimeoutMillis: 10_000,
+  options: "-c idle_session_timeout=60000",
+});
 if (process.env.NODE_ENV !== "production") g.__sahraPool = pool;
+if (process.env.VERCEL) attachDatabasePool(pool);
 
 export async function q<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
   const r = await pool.query(sql, params);
