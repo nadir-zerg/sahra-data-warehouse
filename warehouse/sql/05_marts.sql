@@ -129,14 +129,20 @@ GROUP BY 1, 2, 3;
 CREATE UNIQUE INDEX ON mart.mv_payment_health (year_month, country_code, method_code);
 
 -- ---------- 8. ROLLUP over the geography hierarchy (city -> country -> region -> all) per year
+-- Sessions are first summed per (year, city, viewer), a few hundred thousand rows instead of every session,
+-- so the ROLLUP and its count(DISTINCT) sort far less. Same result, a fraction of the memory.
 CREATE MATERIALIZED VIEW mart.mv_geo_rollup AS
-SELECT d.year, g.region, g.country_code, g.city_name,
+WITH base AS (
+    SELECT d.year, f.geo_key, f.customer_key, count(*) AS n, sum(f.watch_minutes) AS m
+    FROM dw.fact_viewing f JOIN dw.dim_date d USING (date_key)
+    GROUP BY d.year, f.geo_key, f.customer_key)
+SELECT b.year, g.region, g.country_code, g.city_name,
        CASE GROUPING(g.region, g.country_code, g.city_name)
             WHEN 0 THEN 'city' WHEN 1 THEN 'country' WHEN 3 THEN 'region' ELSE 'all' END AS level,
-       count(*) AS sessions, round(sum(f.watch_minutes) / 60, 1) AS watch_hours,
-       count(DISTINCT f.customer_key) AS viewers
-FROM dw.fact_viewing f JOIN dw.dim_date d USING (date_key) JOIN dw.dim_geography g USING (geo_key)
-GROUP BY d.year, ROLLUP (g.region, g.country_code, g.city_name);
+       sum(b.n)::bigint AS sessions, round(sum(b.m) / 60, 1) AS watch_hours,
+       count(DISTINCT b.customer_key) AS viewers
+FROM base b JOIN dw.dim_geography g USING (geo_key)
+GROUP BY b.year, ROLLUP (g.region, g.country_code, g.city_name);
 CREATE UNIQUE INDEX ON mart.mv_geo_rollup (year, level, COALESCE(region, ''), COALESCE(country_code, ''), COALESCE(city_name, ''));
 
 -- ---------- refresh procedure (called after every load)

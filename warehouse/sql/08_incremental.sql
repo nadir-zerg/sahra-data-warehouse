@@ -68,10 +68,14 @@ SELECT setval('etl.payment_seq', greatest((SELECT max(payment_id) FROM dw.fact_p
 -- All eight refreshes run in the caller's transaction: they become visible together or not at all, so the
 -- dashboard never mixes marts of different days (CONCURRENTLY keeps them readable meanwhile; mv_geo_rollup goes
 -- last so its exclusive lock is held only for the final seconds).
+-- The default work_mem (2MB) makes the big aggregates spill to temporary files on disk, and the free Aiven
+-- plan ends any connection whose temp files grow too large ("terminating connection due to administrator
+-- command"). 48MB keeps them in memory, for this transaction only.
 CREATE OR REPLACE PROCEDURE etl.refresh_marts(p_run int DEFAULT NULL, p_concurrently boolean DEFAULT true)
 LANGUAGE plpgsql AS $$
 DECLARE mv text; t timestamptz;
 BEGIN
+    PERFORM set_config('work_mem', '48MB', true);
     FOREACH mv IN ARRAY ARRAY['mv_daily_kpi','mv_country_month','mv_content_performance','mv_viewing_heatmap',
                               'mv_server_daily','mv_device_quality','mv_payment_health','mv_geo_rollup'] LOOP
         t := clock_timestamp();
@@ -447,14 +451,14 @@ DECLARE
     last_status text;
     marts_behind boolean;
 BEGIN
-    -- a run that died half-way (connection lost, timeout) is marked as such
-    UPDATE etl.load_run SET status = 'FAILED' WHERE status = 'RUNNING' AND started_at < now() - interval '1 hour';
-    COMMIT;
-    -- another load still running: leave it alone
-    IF EXISTS (SELECT 1 FROM etl.load_run WHERE run_type = 'INCREMENTAL' AND status = 'RUNNING') THEN
+    -- one load at a time. The lock belongs to this connection, so it is released the moment a load dies
+    -- (connection lost, timeout): no live load holds it means any run still marked RUNNING is dead.
+    IF NOT pg_try_advisory_lock(hashtext('sahra-incremental-load')) THEN
         RAISE NOTICE 'an incremental load is already running; nothing to do';
         RETURN;
     END IF;
+    UPDATE etl.load_run SET status = 'FAILED' WHERE status = 'RUNNING' AND run_type = 'INCREMENTAL';
+    COMMIT;
 
     SELECT max(d2.full_date) + 1 INTO d
     FROM dw.fact_subscription_daily f JOIN dw.dim_date d2 USING (date_key);
@@ -509,16 +513,22 @@ BEGIN
     DELETE FROM staging.server_metrics WHERE batch_id > 1 AND loaded_at < now() - interval '14 days';
     DELETE FROM staging.incidents WHERE batch_id > 1 AND loaded_at < now() - interval '14 days';
     DELETE FROM staging.crm_daily_flows WHERE batch_id > 1 AND loaded_at < now() - interval '14 days';
+    COMMIT;
+    PERFORM pg_advisory_unlock(hashtext('sahra-incremental-load'));
 END $$;
 
 -- ----------------------------------------------------------------------------------------- schedule
 -- pg_cron runs the load inside the database every morning at 05:00 UTC (06:00 in Algiers),
 -- two hours before the Telegram briefing. Needs the pg_cron extension (available on Aiven).
+-- The managed server sometimes drops the cron connection during the mart refresh, so the same call is
+-- repeated at 05:45 and 06:15: it picks up where the dead run stopped, and does nothing if all is done.
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'pg_cron') THEN
         CREATE EXTENSION IF NOT EXISTS pg_cron;
         PERFORM cron.schedule('sahra-daily-load', '0 5 * * *', 'CALL etl.run_incremental_load()');
+        PERFORM cron.schedule('sahra-daily-load-retry-1', '45 5 * * *', 'CALL etl.run_incremental_load()');
+        PERFORM cron.schedule('sahra-daily-load-retry-2', '15 6 * * *', 'CALL etl.run_incremental_load()');
     END IF;
 EXCEPTION WHEN others THEN
     RAISE NOTICE 'pg_cron not scheduled: %', SQLERRM;
