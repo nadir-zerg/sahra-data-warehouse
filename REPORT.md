@@ -2,7 +2,7 @@
 
 *2 December 2026 · Data Warehouse & OLAP project, USTHB M1 (Dr. Abdelkader Berkani) · deadline 8 December*
 
-- Code: https://github.com/nadir-zerg/sahra-data-warehouse (private)
+- Code: https://github.com/nadir-zerg/sahra-data-warehouse
 - Site: https://sahra-seen-chart.vercel.app (shows "not connected" until the cloud database is set up)
 
 ---
@@ -78,7 +78,7 @@ Sahra is a fictional Arab streaming company (films and series) in the 22 Arab Le
   - Indexes, partitions, materialized views and the measure catalogue.
 
 **3. Delivery**
-- The code is in a private GitHub repository.
+- The code is on GitHub.
 - A Vercel project deploys automatically on every push to `main`.
 - Without a database, every page shows "The warehouse is not connected yet" instead of crashing.
 
@@ -184,7 +184,7 @@ Sahra is a fictional Arab streaming company (films and series) in the 22 Arab Le
   - الفهارس والأقسام والعروض المادية وكتالوج المقاييس.
 
 **3. التسليم**
-- الكود في مستودع GitHub خاص.
+- الكود على GitHub.
 - مشروع Vercel يُنشر تلقائيًا مع كل دفع إلى `main`.
 - إذا لم تكن قاعدة البيانات متصلة، تعرض كل صفحة رسالة "المستودع غير متصل بعد" بدل أن تتعطل.
 

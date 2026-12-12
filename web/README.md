@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Seen Chart (س): the web app
 
-## Getting Started
+The Next.js app on top of the Sahra data warehouse: the dashboard, the Ask Sahra chatbot, the MCP server and the Telegram bot.
+See the [main README](../README.md) for the whole project, and [AGENTS.md](AGENTS.md) before changing app code (Next.js 16).
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+In local dev, settings come from `../.env` (the repository root), read by `lib/env.ts`.
+Build the warehouse first (`python ../warehouse/load.py`). Without a database, pages show "not connected".
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Pages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | Page |
+|---|---|
+| `/` | Overview: the CEO's morning view |
+| `/map` | Arab World Map (3D, deck.gl) |
+| `/audience` | Audience & Content: Ramadan clock, Eid wave, content value |
+| `/operations` | Operations: incidents, CDN health, the Android TV release |
+| `/finance` | Finance: MRR by plan, exchange rates, failed payments |
+| `/ask` | Ask Sahra chatbot |
+| `/connect` | Connect your AI: MCP setup and a live connection test |
+| `/lab` | What-If simulator and Chaos Mode |
+| `/warehouse` | Under the hood: pipeline, constellation, ETL run, X-Ray |
+| `/warehouse/tables` | All the tables, browsable |
+| `/presentation` | The defense deck |
 
-## Learn More
+## API routes
 
-To learn more about Next.js, take a look at the following resources:
+| Route | What it does |
+|---|---|
+| `POST /api/ask`, `/api/ask/explain` | Chatbot answer and its explanation (rate-limited) |
+| `/api/mcp` | Remote MCP server, protected by `MCP_TOKEN` when it is set (see `../docs/MCP.md`) |
+| `POST /api/chaos` | Chaos Mode, read-only (rate-limited) |
+| `/api/xray/[key]` | X-Ray: one question on a mart and on the fact table |
+| `/api/tables`, `/api/tables/csv` | Browse and download warehouse tables (downloads rate-limited) |
+| `/api/incidents/[id]/timeline` | Drill down from an incident into its sessions |
+| `/api/telegram` | Telegram webhook (checks `TELEGRAM_WEBHOOK_SECRET`) |
+| `/api/telegram/daily` | Daily briefing, called by Vercel Cron (needs `CRON_SECRET`) |
+| `/api/etl/fresh` | Expires cached marts after the nightly load, called by Vercel Cron (needs `CRON_SECRET`) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable | Used for |
+|---|---|
+| `DATABASE_URL`, `DATABASE_CA` | Cloud database in production; otherwise `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` | Ask Sahra |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_IDS`, `TELEGRAM_DRY_RUN` | Telegram bot |
+| `CRON_SECRET` | Vercel Cron routes |
+| `MCP_TOKEN` | MCP server |
+| `SITE_URL` | Links in Telegram messages |
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deployed on Vercel (`fra1`); the crons are in `vercel.json`.
