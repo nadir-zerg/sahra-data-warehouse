@@ -9,8 +9,7 @@ Status: **applied** to every page:
 - `web/app/globals.css` holds the tokens and the glass materials.
 - `web/components/layout/Page.tsx` holds the tiles, pills and chips.
 
-The browsable version, with live previews of every component, is the design system page on Claude:
-<https://claude.ai/artifact/EG9rAZn6TPUrgwGGVdkrcY> (private to the owner).
+A browsable version with live previews of every component exists as a private page; this file and the code are the public reference.
 
 v3 replaces v2 "Clean" (mustard on grey-green), which itself replaced v1 "Midnight" (dark). The v2 tables are no longer valid.
 
